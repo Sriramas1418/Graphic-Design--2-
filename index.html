@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Folio — Creative Portfolio Platform</title>
+<link rel="stylesheet" href="shared.css" />
+<style>
+  /* ---- Layout ---- */
+  .page { padding-top: var(--nav-height); min-height: 100vh; }
+
+  /* ---- Hero ---- */
+  .hero {
+    padding: 80px 24px 60px;
+    text-align: center;
+    background: radial-gradient(ellipse 80% 60% at 50% -10%, rgba(108,99,255,0.15) 0%, transparent 70%);
+    border-bottom: 1px solid var(--border);
+  }
+  .hero-eyebrow {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: var(--accent-subtle); border: 1px solid rgba(108,99,255,0.2);
+    border-radius: 99px; padding: 4px 14px;
+    font-size: 11px; font-weight: 600; color: var(--accent);
+    text-transform: uppercase; letter-spacing: 1px;
+    margin-bottom: 20px;
+  }
+  .hero h1 {
+    font-family: var(--font-display); font-size: clamp(36px, 6vw, 72px);
+    font-weight: 800; line-height: 1.05; letter-spacing: -2px;
+    margin-bottom: 20px;
+  }
+  .hero h1 .gradient {
+    background: linear-gradient(135deg, var(--accent), #a78bfa, #60a5fa);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .hero p {
+    font-size: 16px; color: var(--text-secondary);
+    max-width: 480px; margin: 0 auto 32px;
+  }
+  .hero-actions { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+
+  /* ---- Filter Bar ---- */
+  .filter-bar {
+    position: sticky; top: var(--nav-height); z-index: 90;
+    background: rgba(10,10,11,0.92); backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--border);
+    padding: 0 24px;
+    display: flex; align-items: center; gap: 0;
+    overflow-x: auto; scrollbar-width: none;
+  }
+  .filter-bar::-webkit-scrollbar { display: none; }
+
+  .filter-tab {
+    display: flex; align-items: center; gap: 6px;
+    padding: 14px 18px; border-bottom: 2px solid transparent;
+    font-size: 13px; font-weight: 500; color: var(--text-muted);
+    cursor: pointer; transition: all 0.2s; white-space: nowrap;
+    border-top: none; border-left: none; border-right: none;
+    background: none;
+  }
+  .filter-tab:hover { color: var(--text-primary); }
+  .filter-tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+  .filter-right {
+    margin-left: auto; display: flex; align-items: center; gap: 8px;
+    flex-shrink: 0; padding: 8px 0;
+  }
+
+  /* ---- Grid ---- */
+  .feed-container { max-width: 1400px; margin: 0 auto; padding: 32px 24px; }
+
+  .project-grid {
+    columns: 4 280px; column-gap: 16px;
+  }
+
+  .project-card {
+    break-inside: avoid; margin-bottom: 16px;
+    border-radius: var(--radius-lg); overflow: hidden;
+    border: 1px solid var(--border); background: var(--bg-card);
+    cursor: pointer; transition: all 0.25s;
+    position: relative;
+  }
+  .project-card:hover { transform: translateY(-3px); border-color: var(--border-hover); box-shadow: var(--shadow-lg); }
+
+  .project-thumb {
+    position: relative; overflow: hidden;
+    background: var(--bg-hover);
+  }
+  .project-thumb img, .project-thumb video {
+    width: 100%; display: block;
+    object-fit: cover; transition: transform 0.4s;
+  }
+  .project-card:hover .project-thumb img { transform: scale(1.04); }
+
+  .project-thumb-placeholder {
+    min-height: 200px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 48px;
+    background: linear-gradient(135deg, var(--bg-hover), var(--bg-card));
+  }
+
+  .project-overlay {
+    position: absolute; inset: 0;
+    background: linear-gradient(to top, rgba(0,0,0,0.7) 0%, transparent 50%);
+    opacity: 0; transition: opacity 0.3s;
+    display: flex; align-items: flex-end; padding: 12px;
+    gap: 6px;
+  }
+  .project-card:hover .project-overlay { opacity: 1; }
+
+  .overlay-btn {
+    display: flex; align-items: center; gap: 4px;
+    padding: 5px 12px; border-radius: var(--radius-sm);
+    font-size: 12px; font-weight: 600; cursor: pointer;
+    border: none; transition: all 0.15s;
+  }
+  .overlay-btn.primary { background: var(--accent); color: #fff; }
+  .overlay-btn.ghost { background: rgba(255,255,255,0.12); color: #fff; backdrop-filter: blur(4px); }
+
+  .project-type-badge {
+    position: absolute; top: 10px; left: 10px;
+    padding: 3px 8px; border-radius: var(--radius-sm);
+    font-size: 10px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 0.5px; backdrop-filter: blur(8px);
+  }
+  .badge-video { background: rgba(248,113,113,0.8); color: #fff; }
+  .badge-3d { background: rgba(96,165,250,0.8); color: #fff; }
+  .badge-motion { background: rgba(52,211,153,0.8); color: #fff; }
+
+  .project-info { padding: 14px; }
+  .project-title {
+    font-family: var(--font-display); font-size: 15px; font-weight: 700;
+    margin-bottom: 6px; color: var(--text-primary);
+  }
+  .project-author {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 12px; color: var(--text-muted);
+  }
+  .project-author-avatar {
+    width: 20px; height: 20px; border-radius: 50%;
+    background: var(--accent-subtle); border: 1px solid var(--border-accent);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 9px; font-weight: 700; color: var(--accent); flex-shrink: 0;
+  }
+  .project-stats {
+    display: flex; align-items: center; gap: 12px;
+    padding: 10px 14px; border-top: 1px solid var(--border);
+    font-size: 12px; color: var(--text-muted);
+  }
+  .stat { display: flex; align-items: center; gap: 4px; }
+
+  /* ---- Category Pills ---- */
+  .category-pills {
+    display: flex; gap: 8px; padding: 20px 24px;
+    overflow-x: auto; scrollbar-width: none;
+    border-bottom: 1px solid var(--border);
+  }
+  .category-pill {
+    padding: 6px 16px; border-radius: 99px; border: 1px solid var(--border);
+    font-size: 13px; font-weight: 500; cursor: pointer;
+    white-space: nowrap; transition: all 0.2s;
+    background: transparent; color: var(--text-secondary);
+  }
+  .category-pill:hover { border-color: var(--border-hover); color: var(--text-primary); }
+  .category-pill.active {
+    background: var(--accent); border-color: var(--accent);
+    color: #fff; box-shadow: var(--shadow-accent);
+  }
+
+  /* ---- Load More ---- */
+  .load-more { text-align: center; padding: 40px; }
+
+  /* ---- Nav extras ---- */
+  .nav-links { display: flex; gap: 4px; }
+  .nav-link {
+    padding: 6px 12px; border-radius: var(--radius-sm);
+    font-size: 13px; font-weight: 500; color: var(--text-secondary);
+    cursor: pointer; transition: all 0.2s; text-decoration: none;
+    background: none; border: none;
+  }
+  .nav-link:hover { color: var(--text-primary); background: var(--bg-hover); }
+  .nav-link.active { color: var(--accent); }
+</style>
+</head>
+<body>
+
+<!-- ============ NAV ============ -->
+<nav class="nav">
+  <a href="index.html" class="nav-logo">F<span>.</span>olio</a>
+  <div class="nav-search">
+    <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="color:var(--text-muted);flex-shrink:0"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+    <input type="text" placeholder="Search projects, designers, skills…" />
+  </div>
+  <div class="nav-links">
+    <a href="index.html" class="nav-link active">Discover</a>
+    <a href="profile.html" class="nav-link">Profile</a>
+    <a href="project-editor.html" class="nav-link">+ New Project</a>
+  </div>
+  <div class="nav-right">
+    <a href="project-editor.html" class="btn btn-primary btn-sm">
+      <svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+      Create
+    </a>
+    <div class="dropdown">
+      <div class="avatar" id="avatarBtn" onclick="toggleDropdown()">S</div>
+      <div class="dropdown-menu" id="avatarMenu">
+        <a href="profile.html" class="dropdown-item">👤 My Profile</a>
+        <a href="settings.html" class="dropdown-item">⚙️ Settings</a>
+        <div class="dropdown-divider"></div>
+        <button class="dropdown-item danger">🚪 Sign Out</button>
+      </div>
+    </div>
+  </div>
+</nav>
+
+<!-- ============ PAGE ============ -->
+<div class="page">
+
+  <!-- Hero -->
+  <div class="hero">
+    <div class="hero-eyebrow">✦ Creative Platform</div>
+    <h1>Where Designers<br><span class="gradient">Share Bold Work</span></h1>
+    <p>Showcase your projects, discover inspiration, and connect with a global creative community.</p>
+    <div class="hero-actions">
+      <a href="project-editor.html" class="btn btn-primary btn-lg">Share Your Work</a>
+      <a href="profile.html" class="btn btn-ghost btn-lg">View Portfolio</a>
+    </div>
+  </div>
+
+  <!-- Category Pills -->
+  <div class="category-pills" id="categoryPills">
+    <button class="category-pill active" onclick="filterCategory(this,'all')">All</button>
+    <button class="category-pill" onclick="filterCategory(this,'logo')">Logo Design</button>
+    <button class="category-pill" onclick="filterCategory(this,'brand')">Brand Identity</button>
+    <button class="category-pill" onclick="filterCategory(this,'social')">Social Media</button>
+    <button class="category-pill" onclick="filterCategory(this,'ui')">UI/UX</button>
+    <button class="category-pill" onclick="filterCategory(this,'motion')">Motion</button>
+    <button class="category-pill" onclick="filterCategory(this,'print')">Print</button>
+    <button class="category-pill" onclick="filterCategory(this,'3d')">3D</button>
+    <button class="category-pill" onclick="filterCategory(this,'photo')">Photography</button>
+    <button class="category-pill" onclick="filterCategory(this,'illustration')">Illustration</button>
+    <button class="category-pill" onclick="filterCategory(this,'packaging')">Packaging</button>
+    <button class="category-pill" onclick="filterCategory(this,'typography')">Typography</button>
+  </div>
+
+  <!-- Filter Bar -->
+  <div class="filter-bar">
+    <button class="filter-tab active" onclick="setFilter(this)">Featured</button>
+    <button class="filter-tab" onclick="setFilter(this)">Latest</button>
+    <button class="filter-tab" onclick="setFilter(this)">Popular</button>
+    <button class="filter-tab" onclick="setFilter(this)">Following</button>
+    <div class="filter-right">
+      <button class="btn btn-ghost btn-sm" onclick="setViewMode('grid')">
+        <svg width="14" height="14" fill="currentColor" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+      </button>
+      <button class="btn btn-ghost btn-sm" onclick="setViewMode('list')">
+        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- Project Feed -->
+  <div class="feed-container">
+    <div class="project-grid" id="projectGrid"></div>
+    <div class="load-more">
+      <button class="btn btn-ghost" onclick="loadMore()">Load More Projects</button>
+    </div>
+  </div>
+
+</div>
+
+<!-- Toast Container -->
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+// ---- Sample Project Data ----
+const projects = [
+  { id:1, title:'Noir Studio Brand Identity', author:'Alex Chen', initials:'AC', category:'brand', type:'', emoji:'🎨', likes:2841, views:18420, color:'#1a1a2e', tags:['Branding','Logo','Identity'], featured:true },
+  { id:2, title:'Pulse Social Media Kit', author:'Maya Torres', initials:'MT', category:'social', type:'', emoji:'📱', likes:1520, views:9300, color:'#0d1b2a', tags:['Social','Marketing'], featured:false },
+  { id:3, title:'Ethereal Logo Collection', author:'Jin Park', initials:'JP', category:'logo', type:'', emoji:'✦', likes:3200, views:22100, color:'#12001a', tags:['Logo','Type'], featured:true },
+  { id:4, title:'Motion Graphics Reel 2024', author:'Sofia R.', initials:'SR', category:'motion', type:'video', emoji:'🎬', likes:4100, views:31000, color:'#001a1a', tags:['Motion','AE'], featured:true },
+  { id:5, title:'Zen Packaging System', author:'Luca M.', initials:'LM', category:'packaging', type:'3d', emoji:'📦', likes:980, views:6800, color:'#1a1500', tags:['Packaging','3D'], featured:false },
+  { id:6, title:'Urban Typography Poster', author:'Nadia K.', initials:'NK', category:'typography', type:'', emoji:'Aa', likes:1760, views:12000, color:'#0a0a0a', tags:['Type','Print'], featured:false },
+  { id:7, title:'Bloom App UI Design', author:'Tom H.', initials:'TH', category:'ui', type:'', emoji:'🌿', likes:2250, views:17500, color:'#001a0d', tags:['UI','App'], featured:true },
+  { id:8, title:'Phantom Brand Guidelines', author:'Erin W.', initials:'EW', category:'brand', type:'', emoji:'👁', likes:1890, views:14200, color:'#1a0010', tags:['Brand','Guidelines'], featured:false },
+  { id:9, title:'Solar System Illustration', author:'Omar F.', initials:'OF', category:'illustration', type:'', emoji:'🪐', likes:3450, views:26000, color:'#00081a', tags:['Illustration'], featured:true },
+  { id:10, title:'Neon City Photography', author:'Kai S.', initials:'KS', category:'photo', type:'', emoji:'📸', likes:5200, views:41000, color:'#1a0a00', tags:['Photo'], featured:true },
+  { id:11, title:'Grid Social Templates', author:'Priya L.', initials:'PL', category:'social', type:'', emoji:'🟦', likes:670, views:4500, color:'#001218', tags:['Social','Template'], featured:false },
+  { id:12, title:'Mineral 3D Sculptures', author:'Ryo N.', initials:'RN', category:'3d', type:'3d', emoji:'💎', likes:2800, views:19800, color:'#0d0018', tags:['3D','CGI'], featured:true },
+];
+
+let currentCategory = 'all';
+
+function renderProjects(list) {
+  const grid = document.getElementById('projectGrid');
+  grid.innerHTML = list.map(p => `
+    <div class="project-card" onclick="window.location='project-view.html'">
+      <div class="project-thumb">
+        <div class="project-thumb-placeholder" style="background:linear-gradient(135deg,${p.color},#0a0a0b);min-height:${160 + (p.id % 3)*60}px">
+          <span style="font-size:52px">${p.emoji}</span>
+        </div>
+        ${p.type ? `<span class="project-type-badge badge-${p.type === 'video' ? 'video' : p.type === '3d' ? '3d' : 'motion'}">${p.type === 'video' ? '▶ Video' : p.type === '3d' ? '⬡ 3D' : '◉ Motion'}</span>` : ''}
+        <div class="project-overlay">
+          <button class="overlay-btn primary" onclick="event.stopPropagation();handleLike(${p.id})">♥ Appreciate</button>
+          <button class="overlay-btn ghost" onclick="event.stopPropagation()">⤢ Save</button>
+        </div>
+      </div>
+      <div class="project-info">
+        <div class="project-title">${p.title}</div>
+        <div class="project-author">
+          <div class="project-author-avatar">${p.initials}</div>
+          ${p.author}
+          ${p.featured ? '<span style="margin-left:auto;font-size:10px;color:var(--warning)">★ Featured</span>' : ''}
+        </div>
+      </div>
+      <div class="project-stats">
+        <span class="stat">♥ ${p.likes.toLocaleString()}</span>
+        <span class="stat">👁 ${p.views.toLocaleString()}</span>
+        <span class="stat" style="margin-left:auto">${p.tags.map(t=>`<span class="tag" style="font-size:10px">${t}</span>`).join(' ')}</span>
+      </div>
+    </div>
+  `).join('');
+}
+
+function filterCategory(el, cat) {
+  currentCategory = cat;
+  document.querySelectorAll('.category-pill').forEach(p => p.classList.remove('active'));
+  el.classList.add('active');
+  const filtered = cat === 'all' ? projects : projects.filter(p => p.category === cat);
+  renderProjects(filtered.length ? filtered : projects);
+}
+
+function setFilter(el) {
+  document.querySelectorAll('.filter-tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+}
+
+function setViewMode(mode) { /* could switch to list view */ }
+
+function handleLike(id) {
+  showToast('❤️ Added to your appreciations!', 'success');
+}
+
+function loadMore() {
+  showToast('📦 Loading more projects…', 'success');
+}
+
+function toggleDropdown() {
+  document.getElementById('avatarMenu').classList.toggle('open');
+}
+document.addEventListener('click', e => {
+  if (!e.target.closest('#avatarBtn') && !e.target.closest('#avatarMenu'))
+    document.getElementById('avatarMenu')?.classList.remove('open');
+});
+
+function showToast(msg, type='success') {
+  const el = document.createElement('div');
+  el.className = `toast ${type}`;
+  el.innerHTML = `<span>${msg}</span>`;
+  document.getElementById('toastContainer').appendChild(el);
+  setTimeout(() => el.remove(), 3000);
+}
+
+// Init
+renderProjects(projects);
+</script>
+</body>
+</html>

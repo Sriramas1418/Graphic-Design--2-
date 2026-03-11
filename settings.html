@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Settings — Folio</title>
+<link rel="stylesheet" href="shared.css" />
+<style>
+  .settings-layout {
+    display: flex; min-height: 100vh; padding-top: var(--nav-height);
+    max-width: 1100px; margin: 0 auto; gap: 0;
+  }
+
+  /* ---- Sidebar ---- */
+  .settings-sidebar {
+    width: 220px; flex-shrink: 0;
+    padding: 32px 16px; border-right: 1px solid var(--border);
+    position: sticky; top: var(--nav-height);
+    height: calc(100vh - var(--nav-height)); overflow-y: auto;
+  }
+  .settings-nav-title {
+    font-size: 10px; font-weight: 700; color: var(--text-muted);
+    text-transform: uppercase; letter-spacing: 1px;
+    padding: 8px 12px; margin-bottom: 4px;
+  }
+  .settings-nav-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 9px 12px; border-radius: var(--radius-sm);
+    font-size: 13px; font-weight: 500; color: var(--text-secondary);
+    cursor: pointer; transition: all 0.15s; width: 100%; text-align: left;
+    border: none; background: none;
+  }
+  .settings-nav-item:hover { background: var(--bg-hover); color: var(--text-primary); }
+  .settings-nav-item.active { background: var(--accent-subtle); color: var(--accent); }
+  .settings-nav-icon { width: 16px; text-align: center; }
+
+  /* ---- Main ---- */
+  .settings-main {
+    flex: 1; padding: 40px 48px; max-width: 700px;
+  }
+  .settings-page { display: none; }
+  .settings-page.active { display: block; }
+
+  .page-title {
+    font-family: var(--font-display); font-size: 24px; font-weight: 800;
+    letter-spacing: -0.3px; margin-bottom: 6px;
+  }
+  .page-subtitle { font-size: 14px; color: var(--text-muted); margin-bottom: 32px; }
+
+  .settings-section {
+    background: var(--bg-card); border: 1px solid var(--border);
+    border-radius: var(--radius-lg); margin-bottom: 20px; overflow: hidden;
+  }
+  .settings-section-header {
+    padding: 16px 20px; border-bottom: 1px solid var(--border);
+    font-size: 13px; font-weight: 700; color: var(--text-secondary);
+    display: flex; align-items: center; gap: 8px;
+  }
+  .settings-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 16px 20px; border-bottom: 1px solid var(--border);
+    gap: 16px;
+  }
+  .settings-row:last-child { border-bottom: none; }
+  .settings-row-info { flex: 1; }
+  .settings-row-label { font-size: 14px; font-weight: 500; margin-bottom: 2px; }
+  .settings-row-desc { font-size: 12px; color: var(--text-muted); }
+
+  /* Avatar section */
+  .avatar-section {
+    padding: 24px 20px; display: flex; align-items: center; gap: 20px;
+  }
+  .big-avatar {
+    width: 80px; height: 80px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent), #a78bfa);
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--font-display); font-size: 28px; font-weight: 800;
+    color: #fff; flex-shrink: 0; cursor: pointer; overflow: hidden; position: relative;
+  }
+  .big-avatar:hover::after {
+    content: '📷'; position: absolute; inset: 0;
+    background: rgba(0,0,0,0.6); display: flex;
+    align-items: center; justify-content: center;
+    font-size: 24px;
+  }
+  .avatar-upload-info { flex: 1; }
+  .avatar-upload-info h4 { font-size: 15px; font-weight: 600; margin-bottom: 4px; }
+  .avatar-upload-info p { font-size: 12px; color: var(--text-muted); }
+
+  /* Social links builder */
+  .social-builder { padding: 16px 20px; display: flex; flex-direction: column; gap: 10px; }
+  .social-input-row { display: flex; gap: 8px; align-items: center; }
+  .social-prefix {
+    background: var(--bg-secondary); border: 1px solid var(--border);
+    border-right: none; border-radius: var(--radius-sm) 0 0 var(--radius-sm);
+    padding: 8px 12px; font-size: 13px; color: var(--text-muted);
+    white-space: nowrap;
+  }
+  .social-input-row .form-input {
+    border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+    border-left: none;
+  }
+
+  /* Danger zone */
+  .danger-section {
+    background: rgba(248,113,113,0.04); border: 1px solid rgba(248,113,113,0.2);
+    border-radius: var(--radius-lg); padding: 20px;
+  }
+
+  /* Notification grid */
+  .notif-grid { display: grid; grid-template-columns: 1fr auto auto; gap: 0; }
+  .notif-header {
+    display: grid; grid-template-columns: 1fr auto auto;
+    gap: 0; padding: 10px 20px 6px;
+    font-size: 10px; font-weight: 700; color: var(--text-muted);
+    text-transform: uppercase; letter-spacing: 0.8px;
+    border-bottom: 1px solid var(--border);
+  }
+  .notif-col { text-align: center; }
+  .notif-row {
+    display: grid; grid-template-columns: 1fr auto auto;
+    padding: 12px 20px; border-bottom: 1px solid var(--border);
+    align-items: center; gap: 16px;
+  }
+  .notif-row:last-child { border-bottom: none; }
+  .notif-label { font-size: 13px; font-weight: 500; }
+  .notif-toggle { display: flex; justify-content: center; }
+
+  /* Plan badge */
+  .plan-badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    background: linear-gradient(135deg, #fbbf24, #f59e0b);
+    color: #000; padding: 2px 10px; border-radius: 99px;
+    font-size: 10px; font-weight: 800; text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+</style>
+</head>
+<body>
+
+<nav class="nav">
+  <a href="index.html" class="nav-logo">F<span>.</span>olio</a>
+  <div class="nav-right">
+    <a href="index.html" class="btn btn-ghost btn-sm">← Back</a>
+    <a href="profile.html" class="avatar">S</a>
+  </div>
+</nav>
+
+<div class="settings-layout">
+
+  <!-- Sidebar -->
+  <nav class="settings-sidebar">
+    <div class="settings-nav-title">Account</div>
+    <button class="settings-nav-item active" onclick="switchSettings(this,'pg-profile')"><span class="settings-nav-icon">👤</span>Profile</button>
+    <button class="settings-nav-item" onclick="switchSettings(this,'pg-account')"><span class="settings-nav-icon">🔐</span>Account & Security</button>
+    <button class="settings-nav-item" onclick="switchSettings(this,'pg-notifications')"><span class="settings-nav-icon">🔔</span>Notifications</button>
+
+    <div class="settings-nav-title" style="margin-top:16px">Portfolio</div>
+    <button class="settings-nav-item" onclick="switchSettings(this,'pg-portfolio')"><span class="settings-nav-icon">📁</span>Portfolio Settings</button>
+    <button class="settings-nav-item" onclick="switchSettings(this,'pg-categories')"><span class="settings-nav-icon">🏷</span>Custom Categories</button>
+    <button class="settings-nav-item" onclick="switchSettings(this,'pg-tools')"><span class="settings-nav-icon">🔧</span>Default Tools</button>
+
+    <div class="settings-nav-title" style="margin-top:16px">Billing</div>
+    <button class="settings-nav-item" onclick="switchSettings(this,'pg-plan')"><span class="settings-nav-icon">⭐</span>Plan & Billing</button>
+
+    <div class="settings-nav-title" style="margin-top:16px">Advanced</div>
+    <button class="settings-nav-item" onclick="switchSettings(this,'pg-privacy')"><span class="settings-nav-icon">🔒</span>Privacy</button>
+    <button class="settings-nav-item" onclick="switchSettings(this,'pg-integrations')"><span class="settings-nav-icon">🔌</span>Integrations</button>
+    <button class="settings-nav-item" onclick="switchSettings(this,'pg-danger')" style="color:var(--danger)"><span class="settings-nav-icon">⚠️</span>Danger Zone</button>
+  </nav>
+
+  <!-- Main -->
+  <main class="settings-main">
+
+    <!-- PROFILE -->
+    <div class="settings-page active" id="pg-profile">
+      <div class="page-title">Profile Settings</div>
+      <div class="page-subtitle">How you appear on Folio</div>
+
+      <div class="settings-section">
+        <div class="avatar-section">
+          <div class="big-avatar" onclick="document.getElementById('avatarInput').click()">S<input type="file" id="avatarInput" accept="image/*" style="display:none" onchange="updateAvatar(this)"/></div>
+          <div class="avatar-upload-info">
+            <h4>Profile Photo</h4>
+            <p>JPG, PNG, GIF up to 10MB. Square recommended.</p>
+            <button class="btn btn-ghost btn-sm" style="margin-top:8px" onclick="document.getElementById('avatarInput').click()">Upload Photo</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="settings-section">
+        <div class="settings-section-header">👤 Basic Info</div>
+        <div style="padding:20px;display:flex;flex-direction:column;gap:14px">
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+            <div class="form-group"><label class="form-label">First Name</label><input class="form-input" value="Studio" /></div>
+            <div class="form-group"><label class="form-label">Last Name</label><input class="form-input" value="Axiom" /></div>
+          </div>
+          <div class="form-group"><label class="form-label">Display Name / Handle</label><input class="form-input" value="studioaxiom" /><div style="font-size:11px;color:var(--text-muted);margin-top:4px">folio.co/@studioaxiom</div></div>
+          <div class="form-group"><label class="form-label">Professional Title</label><input class="form-input" value="Brand Designer & Creative Director" /></div>
+          <div class="form-group"><label class="form-label">Bio</label><textarea class="form-textarea" style="min-height:100px">Brand designer with 8+ years crafting visual identities for startups and global brands.</textarea></div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+            <div class="form-group"><label class="form-label">Location</label><input class="form-input" value="Berlin, Germany" /></div>
+            <div class="form-group"><label class="form-label">Website</label><input class="form-input" value="studioaxiom.com" /></div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Availability</label>
+            <select class="form-select">
+              <option selected>✅ Available for freelance</option>
+              <option>🟡 Limited availability</option>
+              <option>🔴 Not available</option>
+              <option>💼 Open to full-time roles</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="settings-section">
+        <div class="settings-section-header">🔗 Social Links</div>
+        <div class="social-builder">
+          <div class="social-input-row"><span class="social-prefix">𝕏 twitter.com/</span><input class="form-input" placeholder="yourusername" /></div>
+          <div class="social-input-row"><span class="social-prefix">📸 instagram.com/</span><input class="form-input" placeholder="yourusername" /></div>
+          <div class="social-input-row"><span class="social-prefix">💼 linkedin.com/in/</span><input class="form-input" placeholder="yourusername" /></div>
+          <div class="social-input-row"><span class="social-prefix">🎵 dribbble.com/</span><input class="form-input" placeholder="yourusername" /></div>
+          <div class="social-input-row"><span class="social-prefix">📺 youtube.com/@</span><input class="form-input" placeholder="yourchannel" /></div>
+        </div>
+      </div>
+
+      <button class="btn btn-primary" onclick="saveSettings()">Save Changes</button>
+    </div>
+
+    <!-- ACCOUNT -->
+    <div class="settings-page" id="pg-account">
+      <div class="page-title">Account & Security</div>
+      <div class="page-subtitle">Manage your login and security settings</div>
+
+      <div class="settings-section">
+        <div class="settings-section-header">📧 Email Address</div>
+        <div style="padding:20px;display:flex;flex-direction:column;gap:14px">
+          <div class="form-group"><label class="form-label">Current Email</label><input class="form-input" value="hello@studioaxiom.com" /></div>
+          <button class="btn btn-ghost btn-sm">Change Email</button>
+        </div>
+      </div>
+
+      <div class="settings-section">
+        <div class="settings-section-header">🔑 Password</div>
+        <div style="padding:20px;display:flex;flex-direction:column;gap:14px">
+          <div class="form-group"><label class="form-label">Current Password</label><input class="form-input" type="password" placeholder="••••••••" /></div>
+          <div class="form-group"><label class="form-label">New Password</label><input class="form-input" type="password" placeholder="••••••••" /></div>
+          <div class="form-group"><label class="form-label">Confirm New Password</label><input class="form-input" type="password" placeholder="••••••••" /></div>
+          <button class="btn btn-primary btn-sm">Update Password</button>
+        </div>
+      </div>
+
+      <div class="settings-section">
+        <div class="settings-section-header">🛡 Two-Factor Authentication</div>
+        <div class="settings-row">
+          <div class="settings-row-info"><div class="settings-row-label">Authenticator App</div><div class="settings-row-desc">Use an authenticator app for 2FA</div></div>
+          <button class="btn btn-ghost btn-sm">Enable</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- NOTIFICATIONS -->
+    <div class="settings-page" id="pg-notifications">
+      <div class="page-title">Notifications</div>
+      <div class="page-subtitle">Choose what you want to be notified about</div>
+
+      <div class="settings-section">
+        <div class="notif-header">
+          <span>Notification</span>
+          <span class="notif-col">Email</span>
+          <span class="notif-col">Push</span>
+        </div>
+        <div id="notifRows"></div>
+      </div>
+    </div>
+
+    <!-- PORTFOLIO SETTINGS -->
+    <div class="settings-page" id="pg-portfolio">
+      <div class="page-title">Portfolio Settings</div>
+      <div class="page-subtitle">Configure how your portfolio looks and works</div>
+
+      <div class="settings-section">
+        <div class="settings-section-header">🎨 Display</div>
+        <div class="settings-row">
+          <div class="settings-row-info"><div class="settings-row-label">Default Grid Layout</div><div class="settings-row-desc">How projects appear on your profile</div></div>
+          <select class="form-select" style="width:auto">
+            <option>Masonry</option><option>2 Column</option><option>3 Column</option><option>List</option>
+          </select>
+        </div>
+        <div class="settings-row">
+          <div class="settings-row-info"><div class="settings-row-label">Show Project Stats</div><div class="settings-row-desc">Views and appreciations on thumbnails</div></div>
+          <label class="toggle"><input type="checkbox" checked><span class="toggle-slider"></span></label>
+        </div>
+        <div class="settings-row">
+          <div class="settings-row-info"><div class="settings-row-label">Profile Visibility</div><div class="settings-row-desc">Who can see your portfolio</div></div>
+          <select class="form-select" style="width:auto">
+            <option>🌍 Public</option><option>🔗 Unlisted</option><option>🔒 Private</option>
+          </select>
+        </div>
+        <div class="settings-row">
+          <div class="settings-row-info"><div class="settings-row-label">Default Project Visibility</div><div class="settings-row-desc">For new projects you create</div></div>
+          <select class="form-select" style="width:auto">
+            <option>🌍 Public</option><option>🔒 Private</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="settings-section">
+        <div class="settings-section-header">🔗 Custom Domain</div>
+        <div style="padding:20px;display:flex;flex-direction:column;gap:14px">
+          <div class="form-group"><label class="form-label">Custom Domain</label><input class="form-input" placeholder="yourname.com" /></div>
+          <div style="font-size:12px;color:var(--text-muted)">Add a CNAME record pointing to <code style="font-family:var(--font-mono);color:var(--accent)">portfolio.folio.co</code></div>
+          <button class="btn btn-ghost btn-sm">Verify Domain</button>
+        </div>
+      </div>
+
+      <button class="btn btn-primary" onclick="saveSettings()">Save Changes</button>
+    </div>
+
+    <!-- CUSTOM CATEGORIES -->
+    <div class="settings-page" id="pg-categories">
+      <div class="page-title">Custom Categories</div>
+      <div class="page-subtitle">Add extra category types beyond defaults</div>
+
+      <div class="settings-section">
+        <div class="settings-section-header">🏷 Your Categories</div>
+        <div style="padding:16px 20px;display:flex;flex-direction:column;gap:8px" id="categoriesList">
+          <div style="display:flex;align-items:center;gap:8px;padding:8px 10px;background:var(--bg-input);border:1px solid var(--border);border-radius:var(--radius-sm)">
+            <span style="flex:1;font-size:13px">Brand Identity</span><span style="font-size:11px;color:var(--text-muted)">Default</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;padding:8px 10px;background:var(--bg-input);border:1px solid var(--border);border-radius:var(--radius-sm)">
+            <span style="flex:1;font-size:13px">Logo Design</span><span style="font-size:11px;color:var(--text-muted)">Default</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;padding:8px 10px;background:var(--accent-subtle);border:1px solid var(--border-accent);border-radius:var(--radius-sm)">
+            <span style="flex:1;font-size:13px">NFT Art</span><button style="background:none;border:none;color:var(--danger);cursor:pointer;font-size:12px" onclick="this.parentElement.remove()">✕ Remove</button>
+          </div>
+        </div>
+        <div style="padding:16px 20px;border-top:1px solid var(--border);display:flex;gap:8px">
+          <input class="form-input" id="newCatInput" placeholder="New category name…" style="flex:1" />
+          <button class="btn btn-primary btn-sm" onclick="addCategory()">Add</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- DEFAULT TOOLS -->
+    <div class="settings-page" id="pg-tools">
+      <div class="page-title">Default Tools</div>
+      <div class="page-subtitle">Pre-fill these tools when creating new projects</div>
+
+      <div class="settings-section">
+        <div style="padding:16px 20px">
+          <div style="font-size:13px;color:var(--text-muted);margin-bottom:12px">These tools will be auto-added to each new project</div>
+          <div class="tags-input" id="defaultToolsInput" onclick="document.getElementById('defToolField').focus()" style="min-height:60px">
+            <span class="tag">Figma <button class="tag-remove" onclick="this.parentElement.remove()">✕</button></span>
+            <span class="tag">Illustrator <button class="tag-remove" onclick="this.parentElement.remove()">✕</button></span>
+            <span class="tag">Photoshop <button class="tag-remove" onclick="this.parentElement.remove()">✕</button></span>
+            <input id="defToolField" placeholder="Add tool…" onkeydown="addDefaultTool(event)" />
+          </div>
+          <button class="btn btn-primary btn-sm" style="margin-top:12px" onclick="saveSettings()">Save Defaults</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- PLAN -->
+    <div class="settings-page" id="pg-plan">
+      <div class="page-title">Plan & Billing</div>
+      <div class="page-subtitle">Manage your subscription</div>
+
+      <div class="settings-section">
+        <div style="padding:24px 20px">
+          <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px">
+            <div style="font-size:18px;font-weight:700">Current Plan:</div>
+            <div class="plan-badge">⭐ Pro</div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:8px;font-size:14px;margin-bottom:20px">
+            <div style="display:flex;align-items:center;gap:8px"><span style="color:var(--success)">✓</span> Unlimited Projects</div>
+            <div style="display:flex;align-items:center;gap:8px"><span style="color:var(--success)">✓</span> Custom Domain</div>
+            <div style="display:flex;align-items:center;gap:8px"><span style="color:var(--success)">✓</span> Analytics Dashboard</div>
+            <div style="display:flex;align-items:center;gap:8px"><span style="color:var(--success)">✓</span> Priority Support</div>
+            <div style="display:flex;align-items:center;gap:8px"><span style="color:var(--success)">✓</span> Downloadable Assets for Viewers</div>
+          </div>
+          <div style="font-size:13px;color:var(--text-muted)">Next billing: July 1, 2025 · $15/month</div>
+        </div>
+      </div>
+      <div class="settings-section">
+        <div class="settings-section-header">💳 Payment Method</div>
+        <div class="settings-row">
+          <div class="settings-row-info"><div class="settings-row-label">Visa ending in 4242</div><div class="settings-row-desc">Expires 12/26</div></div>
+          <button class="btn btn-ghost btn-sm">Update</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- PRIVACY -->
+    <div class="settings-page" id="pg-privacy">
+      <div class="page-title">Privacy</div>
+      <div class="page-subtitle">Control your data and privacy</div>
+
+      <div class="settings-section">
+        <div class="settings-row">
+          <div class="settings-row-info"><div class="settings-row-label">Show in Discovery</div><div class="settings-row-desc">Appear in search results and featured feeds</div></div>
+          <label class="toggle"><input type="checkbox" checked><span class="toggle-slider"></span></label>
+        </div>
+        <div class="settings-row">
+          <div class="settings-row-info"><div class="settings-row-label">Show Appreciation Count</div><div class="settings-row-desc">Display total likes on projects</div></div>
+          <label class="toggle"><input type="checkbox" checked><span class="toggle-slider"></span></label>
+        </div>
+        <div class="settings-row">
+          <div class="settings-row-info"><div class="settings-row-label">Show Follower Count</div><div class="settings-row-desc">Display follower number on profile</div></div>
+          <label class="toggle"><input type="checkbox" checked><span class="toggle-slider"></span></label>
+        </div>
+        <div class="settings-row">
+          <div class="settings-row-info"><div class="settings-row-label">Allow DMs from anyone</div><div class="settings-row-desc">Anyone can send you direct messages</div></div>
+          <label class="toggle"><input type="checkbox"><span class="toggle-slider"></span></label>
+        </div>
+        <div class="settings-row">
+          <div class="settings-row-info"><div class="settings-row-label">Analytics Tracking</div><div class="settings-row-desc">Help us improve with anonymous analytics</div></div>
+          <label class="toggle"><input type="checkbox" checked><span class="toggle-slider"></span></label>
+        </div>
+      </div>
+      <div class="settings-section">
+        <div class="settings-section-header">📦 Data Export</div>
+        <div class="settings-row">
+          <div class="settings-row-info"><div class="settings-row-label">Export Your Data</div><div class="settings-row-desc">Download all your projects and data as ZIP</div></div>
+          <button class="btn btn-ghost btn-sm" onclick="exportData()">Request Export</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- INTEGRATIONS -->
+    <div class="settings-page" id="pg-integrations">
+      <div class="page-title">Integrations</div>
+      <div class="page-subtitle">Connect Folio to your other tools</div>
+
+      <div class="settings-section">
+        <div id="integrationsGrid" style="display:flex;flex-direction:column"></div>
+      </div>
+    </div>
+
+    <!-- DANGER ZONE -->
+    <div class="settings-page" id="pg-danger">
+      <div class="page-title">Danger Zone</div>
+      <div class="page-subtitle">These actions cannot be undone</div>
+
+      <div class="danger-section" style="margin-bottom:16px">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:16px">
+          <div>
+            <div style="font-size:14px;font-weight:600;color:var(--danger)">Deactivate Account</div>
+            <div style="font-size:12px;color:var(--text-muted);margin-top:4px">Temporarily hide your profile and projects. You can reactivate anytime.</div>
+          </div>
+          <button class="btn btn-ghost btn-sm" onclick="confirmDanger('deactivate')">Deactivate</button>
+        </div>
+      </div>
+
+      <div class="danger-section">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:16px">
+          <div>
+            <div style="font-size:14px;font-weight:600;color:var(--danger)">Delete Account Permanently</div>
+            <div style="font-size:12px;color:var(--text-muted);margin-top:4px">All projects, data, and your account will be permanently deleted. This cannot be undone.</div>
+          </div>
+          <button class="btn btn-danger btn-sm" onclick="confirmDanger('delete')">Delete Account</button>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+function switchSettings(btn, pageId) {
+  document.querySelectorAll('.settings-nav-item').forEach(i => i.classList.remove('active'));
+  btn.classList.add('active');
+  document.querySelectorAll('.settings-page').forEach(p => p.classList.remove('active'));
+  document.getElementById(pageId)?.classList.add('active');
+}
+
+function saveSettings() { showToast('✅ Settings saved!', 'success'); }
+function exportData() { showToast('📦 Export requested — you\'ll receive an email shortly.', 'success'); }
+
+function addCategory() {
+  const inp = document.getElementById('newCatInput');
+  const val = inp.value.trim();
+  if (!val) return;
+  const list = document.getElementById('categoriesList');
+  const div = document.createElement('div');
+  div.style.cssText = 'display:flex;align-items:center;gap:8px;padding:8px 10px;background:var(--accent-subtle);border:1px solid var(--border-accent);border-radius:6px';
+  div.innerHTML = `<span style="flex:1;font-size:13px">${val}</span><button style="background:none;border:none;color:var(--danger);cursor:pointer;font-size:12px" onclick="this.parentElement.remove()">✕ Remove</button>`;
+  list.appendChild(div);
+  inp.value = '';
+  showToast(`✦ Category "${val}" added`, 'success');
+}
+
+function addDefaultTool(e) {
+  if (e.key !== 'Enter') return;
+  const val = e.target.value.trim();
+  if (!val) return;
+  const inp = document.getElementById('defToolField');
+  const span = document.createElement('span');
+  span.className = 'tag';
+  span.innerHTML = `${val} <button class="tag-remove" onclick="this.parentElement.remove()">✕</button>`;
+  document.getElementById('defaultToolsInput').insertBefore(span, inp);
+  e.target.value = '';
+}
+
+function confirmDanger(type) {
+  if (type === 'delete') {
+    if (confirm('Are you sure you want to permanently delete your account? This CANNOT be undone.')) {
+      showToast('Account scheduled for deletion.', 'error');
+    }
+  } else {
+    showToast('Account deactivated. You can reactivate by logging in.', 'success');
+  }
+}
+
+// Notifications
+const notifications = [
+  'New appreciation on project',
+  'New comment on project',
+  'New follower',
+  'Someone replies to your comment',
+  'Project featured',
+  'Asset downloaded',
+  'New message',
+  'Weekly analytics report',
+];
+document.getElementById('notifRows').innerHTML = notifications.map((n,i) => `
+  <div class="notif-row">
+    <span class="notif-label">${n}</span>
+    <div class="notif-toggle"><label class="toggle"><input type="checkbox" ${i<5?'checked':''}><span class="toggle-slider"></span></label></div>
+    <div class="notif-toggle"><label class="toggle"><input type="checkbox" ${i<3?'checked':''}><span class="toggle-slider"></span></label></div>
+  </div>
+`).join('');
+
+// Integrations
+const integrations = [
+  {name:'Figma', icon:'🖖', desc:'Import designs directly from Figma', connected:true},
+  {name:'Adobe Creative Cloud', icon:'🎨', desc:'Sync PSD, AI, AE files', connected:false},
+  {name:'Dribbble', icon:'🏀', desc:'Cross-post to Dribbble', connected:false},
+  {name:'Behance', icon:'𝔹', desc:'Import existing Behance projects', connected:false},
+  {name:'Notion', icon:'𝑁', desc:'Link Notion pages to projects', connected:false},
+  {name:'Slack', icon:'💬', desc:'Get notifications in Slack', connected:false},
+];
+
+document.getElementById('integrationsGrid').innerHTML = integrations.map(i => `
+  <div style="display:flex;align-items:center;gap:16px;padding:16px 20px;border-bottom:1px solid var(--border)">
+    <span style="font-size:24px;width:36px;text-align:center">${i.icon}</span>
+    <div style="flex:1">
+      <div style="font-size:14px;font-weight:600">${i.name}</div>
+      <div style="font-size:12px;color:var(--text-muted)">${i.desc}</div>
+    </div>
+    ${i.connected
+      ? `<span style="color:var(--success);font-size:12px;font-weight:600">✓ Connected</span><button class="btn btn-ghost btn-sm" onclick="showToast('Disconnected ${i.name}','success')">Disconnect</button>`
+      : `<button class="btn btn-ghost btn-sm" onclick="showToast('✓ ${i.name} connected!','success')">Connect</button>`
+    }
+  </div>
+`).join('');
+
+function showToast(msg, type='success') {
+  const el = document.createElement('div');
+  el.className = `toast ${type}`;
+  el.innerHTML = `<span>${msg}</span>`;
+  document.getElementById('toastContainer').appendChild(el);
+  setTimeout(() => el.remove(), 3000);
+}
+</script>
+</body>
+</html>

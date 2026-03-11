@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Profile — Folio</title>
+<link rel="stylesheet" href="shared.css" />
+<style>
+  /* ---- Cover ---- */
+  .profile-cover {
+    height: 280px; background: linear-gradient(135deg, #0d001f 0%, #001020 60%, #00101a 100%);
+    position: relative; overflow: hidden;
+    margin-top: var(--nav-height);
+  }
+  .cover-pattern {
+    position: absolute; inset: 0; opacity: 0.1;
+    background-image: radial-gradient(circle, rgba(108,99,255,0.8) 1px, transparent 1px);
+    background-size: 32px 32px;
+  }
+  .cover-edit-btn {
+    position: absolute; bottom: 16px; right: 16px;
+    background: rgba(0,0,0,0.5); backdrop-filter: blur(8px);
+    border: 1px solid rgba(255,255,255,0.1);
+    color: #fff; font-size: 12px; font-weight: 600;
+    padding: 6px 14px; border-radius: var(--radius-sm);
+    cursor: pointer; transition: background 0.2s;
+  }
+  .cover-edit-btn:hover { background: rgba(108,99,255,0.5); }
+
+  /* ---- Profile Header ---- */
+  .profile-header {
+    max-width: 1100px; margin: 0 auto;
+    padding: 0 40px;
+    display: flex; align-items: flex-end; gap: 24px;
+    transform: translateY(-40px);
+  }
+  .profile-avatar-wrap {
+    position: relative; flex-shrink: 0;
+  }
+  .profile-avatar {
+    width: 120px; height: 120px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent), #a78bfa);
+    border: 4px solid var(--bg-primary);
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--font-display); font-size: 44px; font-weight: 800;
+    color: #fff; cursor: pointer; position: relative;
+    overflow: hidden;
+  }
+  .avatar-edit-overlay {
+    position: absolute; inset: 0; background: rgba(0,0,0,0.6);
+    display: flex; align-items: center; justify-content: center;
+    opacity: 0; transition: opacity 0.2s; font-size: 20px;
+  }
+  .profile-avatar:hover .avatar-edit-overlay { opacity: 1; }
+
+  .profile-badge {
+    position: absolute; bottom: 4px; right: 4px;
+    width: 24px; height: 24px; border-radius: 50%;
+    background: var(--success); border: 3px solid var(--bg-primary);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 10px;
+  }
+
+  .profile-info { flex: 1; padding-bottom: 4px; }
+  .profile-name {
+    font-family: var(--font-display); font-size: 30px; font-weight: 800;
+    letter-spacing: -0.5px; line-height: 1;
+    margin-bottom: 6px;
+  }
+  .profile-title { font-size: 14px; color: var(--text-secondary); margin-bottom: 10px; }
+  .profile-location { font-size: 13px; color: var(--text-muted); display: flex; align-items: center; gap: 4px; }
+
+  .profile-actions { display: flex; gap: 8px; padding-bottom: 4px; }
+
+  /* ---- Stats Bar ---- */
+  .stats-bar {
+    border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);
+    display: flex; max-width: 1100px; margin: 0 auto;
+    padding: 0 40px;
+  }
+  .stat-item {
+    flex: 1; text-align: center; padding: 20px 16px;
+    border-right: 1px solid var(--border); cursor: pointer;
+    transition: background 0.2s;
+  }
+  .stat-item:last-child { border-right: none; }
+  .stat-item:hover { background: var(--bg-hover); }
+  .stat-value {
+    font-family: var(--font-display); font-size: 24px; font-weight: 800;
+    color: var(--text-primary); line-height: 1; margin-bottom: 4px;
+  }
+  .stat-label { font-size: 11px; color: var(--text-muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+
+  /* ---- Tab Nav ---- */
+  .profile-tabs {
+    display: flex; max-width: 1100px; margin: 0 auto;
+    padding: 0 40px; border-bottom: 1px solid var(--border);
+    gap: 0;
+  }
+  .profile-tab {
+    padding: 16px 20px; border-bottom: 2px solid transparent;
+    font-size: 13px; font-weight: 600; color: var(--text-muted);
+    cursor: pointer; transition: all 0.2s; white-space: nowrap;
+    background: none; border-top: none; border-left: none; border-right: none;
+  }
+  .profile-tab:hover { color: var(--text-primary); }
+  .profile-tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+  /* ---- Project Grid ---- */
+  .profile-content { max-width: 1100px; margin: 0 auto; padding: 32px 40px; }
+
+  .project-masonry { columns: 3 240px; column-gap: 16px; }
+  .project-item {
+    break-inside: avoid; margin-bottom: 16px;
+    border-radius: var(--radius-lg); overflow: hidden;
+    border: 1px solid var(--border); cursor: pointer;
+    transition: all 0.2s; position: relative;
+  }
+  .project-item:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); border-color: var(--border-hover); }
+  .project-thumb-grid {
+    background: var(--bg-hover); display: flex;
+    align-items: center; justify-content: center;
+  }
+  .project-item-info { padding: 12px 14px; background: var(--bg-card); }
+  .project-item-title { font-family: var(--font-display); font-size: 14px; font-weight: 700; margin-bottom: 4px; }
+  .project-item-cat { font-size: 11px; color: var(--text-muted); }
+  .project-item-stats {
+    display: flex; gap: 12px; padding: 8px 14px;
+    border-top: 1px solid var(--border); background: var(--bg-card);
+    font-size: 11px; color: var(--text-muted);
+  }
+  .project-item-overlay {
+    position: absolute; inset: 0; background: rgba(0,0,0,0.5);
+    opacity: 0; transition: opacity 0.2s;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+  }
+  .project-item:hover .project-item-overlay { opacity: 1; }
+
+  /* ---- About Tab ---- */
+  .about-grid { display: grid; grid-template-columns: 1fr 280px; gap: 32px; }
+  .about-bio { font-size: 15px; line-height: 1.8; color: var(--text-secondary); margin-bottom: 24px; }
+  .about-section-title {
+    font-family: var(--font-display); font-size: 18px; font-weight: 700;
+    margin-bottom: 14px; margin-top: 28px;
+  }
+
+  .skill-row { margin-bottom: 14px; }
+  .skill-header { display: flex; justify-content: space-between; margin-bottom: 6px; font-size: 13px; }
+  .skill-name { font-weight: 500; }
+  .skill-pct { color: var(--text-muted); }
+
+  .social-links { display: flex; flex-direction: column; gap: 8px; }
+  .social-link {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 14px; border-radius: var(--radius-sm);
+    background: var(--bg-input); border: 1px solid var(--border);
+    font-size: 13px; font-weight: 500; text-decoration: none;
+    color: var(--text-secondary); transition: all 0.2s;
+  }
+  .social-link:hover { color: var(--accent); border-color: var(--border-accent); }
+</style>
+</head>
+<body>
+
+<nav class="nav">
+  <a href="index.html" class="nav-logo">F<span>.</span>olio</a>
+  <div class="nav-search">
+    <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="color:var(--text-muted);flex-shrink:0"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+    <input type="text" placeholder="Search…" />
+  </div>
+  <div class="nav-right">
+    <a href="project-editor.html" class="btn btn-primary btn-sm">+ New Project</a>
+    <a href="settings.html" class="btn btn-ghost btn-sm">⚙ Settings</a>
+    <div class="avatar">S</div>
+  </div>
+</nav>
+
+<!-- Cover -->
+<div class="profile-cover">
+  <div class="cover-pattern"></div>
+  <button class="cover-edit-btn" onclick="changeCover()">✏️ Edit Cover</button>
+</div>
+
+<!-- Profile Header -->
+<div class="profile-header">
+  <div class="profile-avatar-wrap">
+    <div class="profile-avatar" onclick="changeAvatar()">
+      S
+      <div class="avatar-edit-overlay">📷</div>
+    </div>
+    <div class="profile-badge">✦</div>
+  </div>
+  <div class="profile-info">
+    <div class="profile-name">Studio Axiom</div>
+    <div class="profile-title">Brand Designer & Creative Director · Available for work</div>
+    <div class="profile-location">📍 Berlin, Germany</div>
+  </div>
+  <div class="profile-actions">
+    <button class="btn btn-primary" onclick="window.location='project-editor.html'">+ Add Project</button>
+    <a href="settings.html" class="btn btn-ghost">Edit Profile</a>
+    <button class="btn btn-ghost btn-icon">⋯</button>
+  </div>
+</div>
+
+<!-- Stats -->
+<div class="stats-bar">
+  <div class="stat-item">
+    <div class="stat-value">48</div>
+    <div class="stat-label">Projects</div>
+  </div>
+  <div class="stat-item">
+    <div class="stat-value">142K</div>
+    <div class="stat-label">Views</div>
+  </div>
+  <div class="stat-item">
+    <div class="stat-value">28.4K</div>
+    <div class="stat-label">Appreciations</div>
+  </div>
+  <div class="stat-item">
+    <div class="stat-value">3.2K</div>
+    <div class="stat-label">Followers</div>
+  </div>
+  <div class="stat-item">
+    <div class="stat-value">890</div>
+    <div class="stat-label">Following</div>
+  </div>
+</div>
+
+<!-- Tabs -->
+<div class="profile-tabs">
+  <button class="profile-tab active" onclick="switchProfileTab(this,'tab-projects')">Projects</button>
+  <button class="profile-tab" onclick="switchProfileTab(this,'tab-collections')">Collections</button>
+  <button class="profile-tab" onclick="switchProfileTab(this,'tab-appreciated')">Appreciated</button>
+  <button class="profile-tab" onclick="switchProfileTab(this,'tab-about')">About</button>
+</div>
+
+<!-- Content -->
+<div class="profile-content">
+
+  <!-- PROJECTS TAB -->
+  <div id="tab-projects">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px">
+      <div style="display:flex;gap:8px">
+        <select class="form-select" style="width:auto;font-size:13px">
+          <option>All Categories</option>
+          <option>Logo Design</option>
+          <option>Brand Identity</option>
+          <option>Social Media</option>
+          <option>UI/UX</option>
+        </select>
+        <select class="form-select" style="width:auto;font-size:13px">
+          <option>Latest</option>
+          <option>Most Views</option>
+          <option>Most Liked</option>
+        </select>
+      </div>
+      <a href="project-editor.html" class="btn btn-primary btn-sm">+ Add Project</a>
+    </div>
+
+    <div class="project-masonry" id="profileGrid"></div>
+  </div>
+
+  <!-- COLLECTIONS TAB -->
+  <div id="tab-collections" class="hidden">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:24px">
+      <div style="font-size:14px;color:var(--text-muted)">Curated collections of saved work</div>
+      <button class="btn btn-primary btn-sm" onclick="createCollection()">+ New Collection</button>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px" id="collectionsGrid"></div>
+  </div>
+
+  <!-- APPRECIATED TAB -->
+  <div id="tab-appreciated" class="hidden">
+    <div class="project-masonry" id="appreciatedGrid"></div>
+  </div>
+
+  <!-- ABOUT TAB -->
+  <div id="tab-about" class="hidden">
+    <div class="about-grid">
+      <div>
+        <div class="about-bio">
+          I'm a brand designer and creative director with 8+ years of experience building visual identities for startups, agencies, and global brands. I believe great design tells a story — one that's both strategic and beautiful.
+        </div>
+        <div class="about-bio">
+          Specializing in logo design, brand systems, and creative direction. I work across digital and print, with a focus on clarity, craft, and conceptual depth.
+        </div>
+
+        <div class="about-section-title">Skills</div>
+        <div>
+          <div class="skill-row"><div class="skill-header"><span class="skill-name">Brand Identity</span><span class="skill-pct">98%</span></div><div class="progress"><div class="progress-fill" style="width:98%"></div></div></div>
+          <div class="skill-row"><div class="skill-header"><span class="skill-name">Logo Design</span><span class="skill-pct">96%</span></div><div class="progress"><div class="progress-fill" style="width:96%"></div></div></div>
+          <div class="skill-row"><div class="skill-header"><span class="skill-name">Typography</span><span class="skill-pct">90%</span></div><div class="progress"><div class="progress-fill" style="width:90%"></div></div></div>
+          <div class="skill-row"><div class="skill-header"><span class="skill-name">UI/UX Design</span><span class="skill-pct">82%</span></div><div class="progress"><div class="progress-fill" style="width:82%"></div></div></div>
+          <div class="skill-row"><div class="skill-header"><span class="skill-name">Motion Graphics</span><span class="skill-pct">75%</span></div><div class="progress"><div class="progress-fill" style="width:75%"></div></div></div>
+          <div class="skill-row"><div class="skill-header"><span class="skill-name">3D / CGI</span><span class="skill-pct">60%</span></div><div class="progress"><div class="progress-fill" style="width:60%"></div></div></div>
+        </div>
+
+        <div class="about-section-title">Experience</div>
+        <div style="display:flex;flex-direction:column;gap:12px">
+          <div style="padding:14px;background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-md)">
+            <div style="font-weight:600">Creative Director</div>
+            <div style="font-size:12px;color:var(--text-muted)">Freelance · 2020 — Present</div>
+          </div>
+          <div style="padding:14px;background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-md)">
+            <div style="font-weight:600">Senior Brand Designer</div>
+            <div style="font-size:12px;color:var(--text-muted)">Pentagram · 2017 — 2020</div>
+          </div>
+          <div style="padding:14px;background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-md)">
+            <div style="font-weight:600">Brand Designer</div>
+            <div style="font-size:12px;color:var(--text-muted)">Moving Brands · 2015 — 2017</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sidebar -->
+      <div>
+        <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-lg);padding:20px;margin-bottom:16px">
+          <div style="font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.8px;margin-bottom:14px">Available For</div>
+          <div style="display:flex;flex-direction:column;gap:8px;font-size:13px">
+            <div style="display:flex;align-items:center;gap:8px"><span style="color:var(--success)">✓</span> Brand Identity Projects</div>
+            <div style="display:flex;align-items:center;gap:8px"><span style="color:var(--success)">✓</span> Logo Design</div>
+            <div style="display:flex;align-items:center;gap:8px"><span style="color:var(--success)">✓</span> Creative Direction</div>
+            <div style="display:flex;align-items:center;gap:8px"><span style="color:var(--success)">✓</span> Art Direction</div>
+          </div>
+          <button class="btn btn-primary w-full" style="margin-top:14px;justify-content:center">Hire Me</button>
+        </div>
+
+        <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-lg);padding:20px">
+          <div style="font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.8px;margin-bottom:14px">Connect</div>
+          <div class="social-links">
+            <a href="#" class="social-link">🌐 studioaxiom.com</a>
+            <a href="#" class="social-link">𝕏 @studioaxiom</a>
+            <a href="#" class="social-link">📸 @studio.axiom</a>
+            <a href="#" class="social-link">💼 LinkedIn</a>
+            <a href="#" class="social-link">📧 hello@studioaxiom.com</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+const profileProjects = [
+  {title:'Noir Studio Brand Identity', cat:'Brand Identity', emoji:'✦', color:'#0d001f', h:240, likes:2841, views:18420},
+  {title:'Bloom Wellness Logo', cat:'Logo Design', emoji:'🌿', color:'#001a0d', h:180, likes:1200, views:8900},
+  {title:'Apex Type System', cat:'Typography', emoji:'Aa', color:'#0a0a0a', h:200, likes:880, views:5600},
+  {title:'Social Kit — Summer', cat:'Social Media', emoji:'☀️', color:'#1a0d00', h:260, likes:640, views:3200},
+  {title:'Hex UI Design Kit', cat:'UI/UX', emoji:'⬡', color:'#001018', h:180, likes:1890, views:14200},
+  {title:'Phantom Packaging', cat:'Packaging', emoji:'📦', color:'#00081a', h:220, likes:960, views:7100},
+  {title:'Meridian Logo', cat:'Logo Design', emoji:'◉', color:'#1a0010', h:160, likes:2100, views:16000},
+  {title:'Solar Illustration Set', cat:'Illustration', emoji:'🪐', color:'#00101a', h:240, likes:3450, views:26000},
+];
+
+function renderProfileGrid() {
+  const grid = document.getElementById('profileGrid');
+  grid.innerHTML = profileProjects.map(p => `
+    <div class="project-item" onclick="window.location='project-view.html'">
+      <div class="project-item-overlay">
+        <button class="overlay-btn primary" onclick="event.stopPropagation()">♥ Like</button>
+        <a href="project-editor.html" class="overlay-btn ghost" onclick="event.stopPropagation()">✏️ Edit</a>
+      </div>
+      <div class="project-thumb-grid" style="height:${p.h}px;background:linear-gradient(135deg,${p.color},#0a0a0b)">
+        <span style="font-size:56px">${p.emoji}</span>
+      </div>
+      <div class="project-item-info">
+        <div class="project-item-title">${p.title}</div>
+        <div class="project-item-cat">${p.cat}</div>
+      </div>
+      <div class="project-item-stats">
+        <span>♥ ${p.likes.toLocaleString()}</span>
+        <span>👁 ${p.views.toLocaleString()}</span>
+        <span style="margin-left:auto;cursor:pointer" title="Edit">✏️</span>
+      </div>
+    </div>
+  `).join('');
+}
+
+function renderCollections() {
+  const grid = document.getElementById('collectionsGrid');
+  const cols = [
+    {name:'Brand Identity', count:12, emoji:'✦', color:'#0d001f'},
+    {name:'Logo Systems', count:8, emoji:'◉', color:'#001018'},
+    {name:'Color Palettes', count:24, emoji:'🎨', color:'#1a0800'},
+    {name:'Typography', count:6, emoji:'Aa', color:'#0a0a0a'},
+  ];
+  grid.innerHTML = cols.map(c => `
+    <div class="card" style="cursor:pointer;overflow:hidden" onclick="showToast('📂 Opening collection…','success')">
+      <div style="height:140px;background:linear-gradient(135deg,${c.color},#0a0a0b);display:flex;align-items:center;justify-content:center;font-size:48px">${c.emoji}</div>
+      <div style="padding:14px">
+        <div style="font-family:var(--font-display);font-size:15px;font-weight:700">${c.name}</div>
+        <div style="font-size:12px;color:var(--text-muted);margin-top:4px">${c.count} projects</div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function switchProfileTab(btn, tabId) {
+  document.querySelectorAll('.profile-tab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  ['tab-projects','tab-collections','tab-appreciated','tab-about'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.classList.toggle('hidden', id !== tabId);
+  });
+
+  if (tabId === 'tab-collections' && !document.getElementById('collectionsGrid').innerHTML) renderCollections();
+  if (tabId === 'tab-appreciated') {
+    const grid = document.getElementById('appreciatedGrid');
+    if (!grid.innerHTML) {
+      grid.innerHTML = profileProjects.slice(0,4).reverse().map(p => `
+        <div class="project-item" onclick="window.location='project-view.html'">
+          <div class="project-thumb-grid" style="height:${p.h}px;background:linear-gradient(135deg,${p.color},#0a0a0b)">
+            <span style="font-size:56px">${p.emoji}</span>
+          </div>
+          <div class="project-item-info"><div class="project-item-title">${p.title}</div><div class="project-item-cat">${p.cat}</div></div>
+        </div>
+      `).join('');
+    }
+  }
+}
+
+function changeCover() { showToast('🖼 Cover upload coming soon…', 'success'); }
+function changeAvatar() { showToast('📷 Avatar upload coming soon…', 'success'); }
+function createCollection() { showToast('📂 Collection created!', 'success'); }
+
+function showToast(msg, type='success') {
+  const el = document.createElement('div');
+  el.className = `toast ${type}`;
+  el.innerHTML = `<span>${msg}</span>`;
+  document.getElementById('toastContainer').appendChild(el);
+  setTimeout(() => el.remove(), 3000);
+}
+
+renderProfileGrid();
+</script>
+</body>
+</html>

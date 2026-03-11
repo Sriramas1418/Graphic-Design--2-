@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Project View — Folio</title>
+<link rel="stylesheet" href="shared.css" />
+<style>
+  body { background: #0a0a0b; }
+
+  /* ---- Cover ---- */
+  .project-cover {
+    width: 100%; min-height: 520px;
+    background: linear-gradient(135deg, #0d001a 0%, #001020 100%);
+    display: flex; align-items: flex-end;
+    position: relative; overflow: hidden;
+    padding-top: var(--nav-height);
+  }
+  .cover-bg {
+    position: absolute; inset: 0;
+    background: linear-gradient(135deg, #12001f, #000d1f, #001a12);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 180px; opacity: 0.15;
+  }
+  .cover-overlay {
+    position: absolute; inset: 0;
+    background: linear-gradient(to top, rgba(10,10,11,1) 0%, rgba(10,10,11,0.3) 50%, transparent 100%);
+  }
+  .cover-content {
+    position: relative; z-index: 2;
+    padding: 40px 60px 48px; width: 100%;
+  }
+  .project-category-badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: var(--accent-subtle); border: 1px solid var(--border-accent);
+    border-radius: 99px; padding: 4px 14px;
+    font-size: 11px; font-weight: 700; color: var(--accent);
+    text-transform: uppercase; letter-spacing: 1px;
+    margin-bottom: 16px;
+  }
+  .project-main-title {
+    font-family: var(--font-display); font-size: clamp(32px, 5vw, 60px);
+    font-weight: 800; letter-spacing: -1.5px; line-height: 1.05;
+    margin-bottom: 20px; max-width: 700px;
+  }
+  .project-meta-row {
+    display: flex; align-items: center; gap: 20px; flex-wrap: wrap;
+  }
+  .author-block {
+    display: flex; align-items: center; gap: 10px;
+    text-decoration: none; color: var(--text-primary);
+  }
+  .author-avatar {
+    width: 40px; height: 40px; border-radius: 50%;
+    background: var(--accent-subtle); border: 2px solid var(--border-accent);
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--font-display); font-size: 16px; font-weight: 700; color: var(--accent);
+  }
+  .author-name { font-size: 14px; font-weight: 600; }
+  .author-title { font-size: 12px; color: var(--text-muted); }
+
+  .meta-divider { width: 1px; height: 32px; background: var(--border); }
+
+  .meta-stat { font-size: 13px; color: var(--text-muted); display: flex; align-items: center; gap: 5px; }
+  .meta-stat strong { color: var(--text-primary); }
+
+  /* ---- Action Bar ---- */
+  .action-bar {
+    position: sticky; top: var(--nav-height); z-index: 80;
+    background: rgba(10,10,11,0.95); backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 12px;
+    padding: 12px 60px;
+  }
+  .appreciate-btn {
+    display: flex; align-items: center; gap: 8px;
+    padding: 10px 20px; border-radius: var(--radius-sm);
+    background: var(--bg-card); border: 1px solid var(--border);
+    color: var(--text-primary); font-size: 14px; font-weight: 600;
+    cursor: pointer; transition: all 0.2s;
+  }
+  .appreciate-btn:hover, .appreciate-btn.liked {
+    background: rgba(248,113,113,0.1); border-color: rgba(248,113,113,0.4);
+    color: #f87171;
+  }
+  .appreciate-btn.liked .heart { animation: heartPop 0.3s ease; }
+  @keyframes heartPop {
+    0%{transform:scale(1)} 50%{transform:scale(1.4)} 100%{transform:scale(1)}
+  }
+
+  /* ---- Content Area ---- */
+  .project-content {
+    max-width: 1000px; margin: 0 auto; padding: 48px 24px;
+    display: flex; flex-direction: column; gap: 24px;
+  }
+
+  /* Content blocks - view only */
+  .view-image { border-radius: var(--radius-lg); overflow: hidden; }
+  .view-image img { width: 100%; display: block; }
+
+  .view-video { border-radius: var(--radius-lg); overflow: hidden; aspect-ratio: 16/9; background: #000; }
+  .view-video video, .view-video iframe { width: 100%; height: 100%; border: none; display: block; }
+
+  .view-photogrid { border-radius: var(--radius-lg); overflow: hidden; }
+  .view-photogrid .pgrid { display: grid; gap: 4px; }
+  .view-photogrid .pgrid.c2 { grid-template-columns: repeat(2,1fr); }
+  .view-photogrid .pgrid.c3 { grid-template-columns: repeat(3,1fr); }
+  .view-photogrid .pgrid img { width: 100%; aspect-ratio: 1; object-fit: cover; display: block; }
+
+  .view-text {
+    font-size: 17px; line-height: 1.8; color: var(--text-secondary);
+  }
+  .view-heading {
+    font-family: var(--font-display); font-size: 32px; font-weight: 800;
+    letter-spacing: -0.5px; color: var(--text-primary);
+  }
+  .view-quote {
+    padding: 24px 28px; border-left: 4px solid var(--accent);
+    background: var(--accent-subtle); border-radius: 0 var(--radius-lg) var(--radius-lg) 0;
+    font-size: 19px; font-style: italic; color: var(--text-primary);
+  }
+  .view-divider { border: none; border-top: 1px solid var(--border); margin: 8px 0; }
+
+  .view-prototype {
+    border-radius: var(--radius-lg); overflow: hidden;
+    border: 1px solid var(--border);
+  }
+  .view-prototype-bar {
+    display: flex; align-items: center; gap: 6px;
+    padding: 10px 14px; background: var(--bg-secondary);
+    border-bottom: 1px solid var(--border);
+  }
+  .view-proto-dot { width: 10px; height: 10px; border-radius: 50%; }
+  .view-prototype iframe { width: 100%; height: 500px; border: none; }
+
+  .view-colors { display: grid; grid-template-columns: repeat(4,1fr); gap: 8px; }
+  .view-color-swatch {
+    height: 120px; border-radius: var(--radius-md);
+    display: flex; align-items: flex-end; padding: 10px;
+  }
+
+  /* ---- Sidebar ---- */
+  .content-layout {
+    display: flex; gap: 48px; align-items: flex-start;
+    max-width: 1200px; margin: 0 auto; padding: 0 24px 60px;
+  }
+  .content-main { flex: 1; min-width: 0; }
+  .content-sidebar { width: 280px; flex-shrink: 0; position: sticky; top: 120px; }
+
+  .sidebar-card {
+    background: var(--bg-card); border: 1px solid var(--border);
+    border-radius: var(--radius-lg); padding: 20px;
+    margin-bottom: 16px;
+  }
+  .sidebar-card-title {
+    font-size: 11px; font-weight: 700; color: var(--text-muted);
+    text-transform: uppercase; letter-spacing: 0.8px;
+    margin-bottom: 14px;
+  }
+
+  .tags-wrap { display: flex; flex-wrap: wrap; gap: 6px; }
+
+  .tool-chip {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 5px 12px; border-radius: var(--radius-sm);
+    background: var(--bg-input); border: 1px solid var(--border);
+    font-size: 12px; font-weight: 500; color: var(--text-secondary);
+  }
+
+  .asset-download {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 12px; border-radius: var(--radius-sm);
+    background: var(--bg-input); border: 1px solid var(--border);
+    cursor: pointer; transition: all 0.2s; margin-bottom: 8px;
+  }
+  .asset-download:hover { border-color: var(--accent); color: var(--accent); }
+  .asset-download-icon { font-size: 18px; }
+  .asset-download-info { flex: 1; }
+  .asset-download-name { font-size: 13px; font-weight: 500; }
+  .asset-download-meta { font-size: 11px; color: var(--text-muted); }
+
+  /* ---- Comments ---- */
+  .comments-section {
+    max-width: 760px; margin: 0 auto; padding: 0 24px 60px;
+    border-top: 1px solid var(--border); padding-top: 40px;
+  }
+  .comment {
+    display: flex; gap: 12px; padding: 16px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .comment-avatar {
+    width: 36px; height: 36px; border-radius: 50%;
+    background: var(--accent-subtle); flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; font-weight: 700; color: var(--accent);
+  }
+  .comment-body { flex: 1; }
+  .comment-header { display: flex; align-items: baseline; gap: 8px; margin-bottom: 6px; }
+  .comment-author { font-size: 13px; font-weight: 600; }
+  .comment-time { font-size: 11px; color: var(--text-muted); }
+  .comment-text { font-size: 14px; color: var(--text-secondary); line-height: 1.6; }
+
+  .comment-input-row {
+    display: flex; gap: 10px; padding: 20px 0;
+  }
+  .comment-field {
+    flex: 1; background: var(--bg-input); border: 1px solid var(--border);
+    border-radius: var(--radius-sm); padding: 10px 14px;
+    font-family: var(--font-body); font-size: 14px; color: var(--text-primary);
+    outline: none; resize: none; min-height: 44px;
+    transition: border-color 0.2s;
+  }
+  .comment-field:focus { border-color: var(--border-accent); }
+
+  /* ---- More Projects ---- */
+  .more-section {
+    border-top: 1px solid var(--border); padding: 48px 24px;
+    max-width: 1200px; margin: 0 auto;
+  }
+  .more-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(260px,1fr));
+    gap: 16px; margin-top: 20px;
+  }
+  .more-card {
+    border-radius: var(--radius-lg); overflow: hidden;
+    border: 1px solid var(--border); background: var(--bg-card);
+    cursor: pointer; transition: all 0.2s;
+  }
+  .more-card:hover { border-color: var(--border-hover); transform: translateY(-2px); }
+  .more-thumb {
+    height: 180px; display: flex; align-items: center; justify-content: center;
+    font-size: 48px;
+  }
+  .more-info { padding: 12px 14px; }
+  .more-title { font-family: var(--font-display); font-size: 14px; font-weight: 700; }
+  .more-author { font-size: 12px; color: var(--text-muted); margin-top: 4px; }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav class="nav">
+  <a href="index.html" class="nav-logo">F<span>.</span>olio</a>
+  <div class="nav-search">
+    <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="color:var(--text-muted);flex-shrink:0"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+    <input type="text" placeholder="Search…" />
+  </div>
+  <div class="nav-right">
+    <a href="project-editor.html?edit=1" class="btn btn-ghost btn-sm">✏️ Edit</a>
+    <a href="project-editor.html" class="btn btn-primary btn-sm">+ Create</a>
+    <div class="avatar" onclick="window.location='profile.html'">S</div>
+  </div>
+</nav>
+
+<!-- COVER -->
+<div class="project-cover">
+  <div class="cover-bg">✦</div>
+  <div class="cover-overlay"></div>
+  <div class="cover-content">
+    <div class="project-category-badge">✦ Brand Identity</div>
+    <h1 class="project-main-title">Noir Studio — Visual Identity System</h1>
+    <div class="project-meta-row">
+      <a href="profile.html" class="author-block">
+        <div class="author-avatar">AC</div>
+        <div>
+          <div class="author-name">Alex Chen</div>
+          <div class="author-title">Brand Designer</div>
+        </div>
+      </a>
+      <div class="meta-divider"></div>
+      <div class="meta-stat">♥ <strong>2,841</strong> appreciations</div>
+      <div class="meta-stat">👁 <strong>18,420</strong> views</div>
+      <div class="meta-stat">💬 <strong>47</strong> comments</div>
+      <div class="meta-stat">📅 <strong>2025</strong></div>
+    </div>
+  </div>
+</div>
+
+<!-- ACTION BAR -->
+<div class="action-bar">
+  <button class="appreciate-btn" id="appreciateBtn" onclick="toggleAppreciate()">
+    <span class="heart">♥</span>
+    <span id="likeCount">2,841</span>
+    Appreciate
+  </button>
+  <button class="btn btn-ghost btn-sm" onclick="toggleSave()">
+    <span>⤢</span> Save
+  </button>
+  <button class="btn btn-ghost btn-sm" onclick="shareProject()">
+    <span>↗</span> Share
+  </button>
+  <div style="margin-left:auto;display:flex;gap:8px">
+    <button class="btn btn-ghost btn-sm" onclick="window.location='project-editor.html'">✏️ Edit Project</button>
+    <div class="dropdown">
+      <button class="btn btn-ghost btn-sm" onclick="toggleMoreMenu()">⋯</button>
+      <div class="dropdown-menu" id="moreMenu">
+        <button class="dropdown-item" onclick="copyLink()">🔗 Copy Link</button>
+        <button class="dropdown-item">📤 Export PDF</button>
+        <button class="dropdown-item">🚩 Report</button>
+        <div class="dropdown-divider"></div>
+        <button class="dropdown-item danger">🗑 Delete Project</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN LAYOUT -->
+<div class="content-layout" style="margin-top:0;padding-top:48px">
+
+  <!-- Left: Main Content -->
+  <div class="content-main project-content" style="padding-top:0">
+
+    <!-- Placeholder blocks - in real use these come from saved project data -->
+    <div class="view-heading">Overview</div>
+
+    <div class="view-text">
+      Noir Studio is a multidisciplinary creative agency based in Berlin. This project involved building a complete visual identity system — from the wordmark and brand mark through to a full set of usage guidelines, color systems, and typographic hierarchy.
+    </div>
+
+    <div class="view-image">
+      <div style="min-height:400px;background:linear-gradient(135deg,#12001f,#000d1f);border-radius:var(--radius-lg);display:flex;align-items:center;justify-content:center;font-size:80px">✦</div>
+    </div>
+
+    <div class="view-heading">Logo System</div>
+    <div class="view-text">The logomark is derived from a single geometric form — a five-pointed star that collapses inward. It works at any scale, from favicon to billboard.</div>
+
+    <div class="view-photogrid">
+      <div class="pgrid c3">
+        <div style="height:220px;background:linear-gradient(135deg,#1a001f,#000);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:40px">✦</div>
+        <div style="height:220px;background:linear-gradient(135deg,#00101a,#000);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:40px">◉</div>
+        <div style="height:220px;background:linear-gradient(135deg,#1a0f00,#000);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:40px">⬡</div>
+      </div>
+    </div>
+
+    <div class="view-quote">
+      "A brand is not what you say it is. It's what they say it is." — Marty Neumeier
+    </div>
+
+    <div class="view-heading">Color Palette</div>
+    <div class="view-colors">
+      <div class="view-color-swatch" style="background:#0a0a0b"><span style="font-family:var(--font-mono);font-size:11px;background:rgba(255,255,255,0.1);padding:4px 8px;border-radius:4px;color:#fff">#0A0A0B</span></div>
+      <div class="view-color-swatch" style="background:#6c63ff"><span style="font-family:var(--font-mono);font-size:11px;background:rgba(0,0,0,0.3);padding:4px 8px;border-radius:4px;color:#fff">#6C63FF</span></div>
+      <div class="view-color-swatch" style="background:#f0eff5"><span style="font-family:var(--font-mono);font-size:11px;background:rgba(0,0,0,0.1);padding:4px 8px;border-radius:4px;color:#0a0a0b">#F0EFF5</span></div>
+      <div class="view-color-swatch" style="background:#34d399"><span style="font-family:var(--font-mono);font-size:11px;background:rgba(0,0,0,0.2);padding:4px 8px;border-radius:4px;color:#fff">#34D399</span></div>
+    </div>
+
+    <div class="view-heading">Typography</div>
+    <div class="view-image">
+      <div style="background:var(--bg-card);border-radius:var(--radius-lg);border:1px solid var(--border);padding:40px;display:flex;flex-direction:column;gap:16px">
+        <div style="font-family:var(--font-display);font-size:52px;font-weight:800;letter-spacing:-2px;line-height:1">Aa Bb Cc</div>
+        <div style="font-size:11px;color:var(--text-muted);font-weight:600;letter-spacing:1px;text-transform:uppercase">Syne — Display / Headings</div>
+        <div style="height:1px;background:var(--border)"></div>
+        <div style="font-size:20px;line-height:1.7;color:var(--text-secondary)">The quick brown fox jumps over the lazy dog. 0123456789</div>
+        <div style="font-size:11px;color:var(--text-muted);font-weight:600;letter-spacing:1px;text-transform:uppercase">DM Sans — Body / UI</div>
+      </div>
+    </div>
+
+    <div class="view-heading">Brand Applications</div>
+    <div class="view-photogrid">
+      <div class="pgrid c2">
+        <div style="height:300px;background:linear-gradient(135deg,#0d001f,#001018);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:60px">📇</div>
+        <div style="height:300px;background:linear-gradient(135deg,#001018,#0d001f);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:60px">👕</div>
+        <div style="height:300px;background:linear-gradient(135deg,#1a0a00,#000d1a);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:60px">📦</div>
+        <div style="height:300px;background:linear-gradient(135deg,#000d1a,#1a0a00);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:60px">📱</div>
+      </div>
+    </div>
+
+    <div class="view-divider"></div>
+    <div class="view-text" style="font-size:14px;color:var(--text-muted)">
+      Tools used: Figma, Adobe Illustrator, Photoshop &bull; Delivered: Brand guidelines PDF, AI source files, Figma component library
+    </div>
+
+  </div>
+
+  <!-- Right: Sidebar -->
+  <div class="content-sidebar">
+
+    <div class="sidebar-card">
+      <div class="sidebar-card-title">About the Designer</div>
+      <a href="profile.html" style="display:flex;gap:12px;align-items:center;text-decoration:none;color:var(--text-primary);margin-bottom:14px">
+        <div style="width:48px;height:48px;border-radius:50%;background:var(--accent-subtle);border:2px solid var(--border-accent);display:flex;align-items:center;justify-content:center;font-family:var(--font-display);font-size:18px;font-weight:700;color:var(--accent)">AC</div>
+        <div>
+          <div style="font-size:14px;font-weight:600">Alex Chen</div>
+          <div style="font-size:12px;color:var(--text-muted)">Brand Designer · Berlin</div>
+        </div>
+      </a>
+      <a href="profile.html" class="btn btn-ghost btn-sm w-full" style="justify-content:center">View Profile</a>
+    </div>
+
+    <div class="sidebar-card">
+      <div class="sidebar-card-title">Tags</div>
+      <div class="tags-wrap">
+        <span class="tag">Branding</span>
+        <span class="tag">Logo</span>
+        <span class="tag">Identity</span>
+        <span class="tag">Typography</span>
+        <span class="tag">Color</span>
+        <span class="tag">Minimal</span>
+      </div>
+    </div>
+
+    <div class="sidebar-card">
+      <div class="sidebar-card-title">Tools Used</div>
+      <div style="display:flex;flex-wrap:wrap;gap:6px">
+        <span class="tool-chip">🎨 Figma</span>
+        <span class="tool-chip">✦ Illustrator</span>
+        <span class="tool-chip">🖼 Photoshop</span>
+        <span class="tool-chip">📄 InDesign</span>
+      </div>
+    </div>
+
+    <div class="sidebar-card">
+      <div class="sidebar-card-title">Attached Assets</div>
+      <div class="asset-download">
+        <span class="asset-download-icon">🎨</span>
+        <div class="asset-download-info">
+          <div class="asset-download-name">noir-logo-files.ai</div>
+          <div class="asset-download-meta">Adobe Illustrator · 24MB</div>
+        </div>
+        <span>↓</span>
+      </div>
+      <div class="asset-download">
+        <span class="asset-download-icon">📄</span>
+        <div class="asset-download-info">
+          <div class="asset-download-name">brand-guidelines.pdf</div>
+          <div class="asset-download-meta">PDF · 8.2MB</div>
+        </div>
+        <span>↓</span>
+      </div>
+      <div class="asset-download">
+        <span class="asset-download-icon">🖖</span>
+        <div class="asset-download-info">
+          <div class="asset-download-name">noir-components.fig</div>
+          <div class="asset-download-meta">Figma · 12MB</div>
+        </div>
+        <span>↓</span>
+      </div>
+    </div>
+
+    <div class="sidebar-card">
+      <div class="sidebar-card-title">Project Info</div>
+      <div style="display:flex;flex-direction:column;gap:8px;font-size:13px">
+        <div style="display:flex;justify-content:space-between"><span style="color:var(--text-muted)">Category</span><span>Brand Identity</span></div>
+        <div style="display:flex;justify-content:space-between"><span style="color:var(--text-muted)">Year</span><span>2025</span></div>
+        <div style="display:flex;justify-content:space-between"><span style="color:var(--text-muted)">Client</span><span>Noir Studio</span></div>
+        <div style="display:flex;justify-content:space-between"><span style="color:var(--text-muted)">Visibility</span><span style="color:var(--success)">🌍 Public</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- COMMENTS -->
+<div class="comments-section">
+  <div style="font-family:var(--font-display);font-size:20px;font-weight:700;margin-bottom:24px">💬 Comments <span style="color:var(--text-muted);font-size:14px;font-weight:400">47</span></div>
+
+  <div class="comment-input-row">
+    <div class="avatar" style="flex-shrink:0">S</div>
+    <textarea class="comment-field" placeholder="Leave a comment…" id="commentField" rows="1" oninput="this.style.height='auto';this.style.height=this.scrollHeight+'px'"></textarea>
+    <button class="btn btn-primary" onclick="postComment()">Post</button>
+  </div>
+
+  <div id="commentsList">
+    <div class="comment">
+      <div class="comment-avatar">MK</div>
+      <div class="comment-body">
+        <div class="comment-header">
+          <span class="comment-author">Maya Kim</span>
+          <span class="comment-time">2 days ago</span>
+        </div>
+        <div class="comment-text">Stunning work Alex! The way you've built the logo system to work across scales is really impressive. Love the geometric approach.</div>
+      </div>
+    </div>
+    <div class="comment">
+      <div class="comment-avatar">JP</div>
+      <div class="comment-body">
+        <div class="comment-header">
+          <span class="comment-author">Jin Park</span>
+          <span class="comment-time">3 days ago</span>
+        </div>
+        <div class="comment-text">The color palette is perfect. Really feels like a premium brand without being cold. Nice execution on the typographic hierarchy too!</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MORE PROJECTS -->
+<div class="more-section">
+  <div style="font-family:var(--font-display);font-size:22px;font-weight:800;letter-spacing:-0.5px">More by Alex Chen</div>
+  <div class="more-grid">
+    <div class="more-card" onclick="window.location='project-view.html'">
+      <div class="more-thumb" style="background:linear-gradient(135deg,#001a10,#000)">🌿</div>
+      <div class="more-info"><div class="more-title">Bloom Brand System</div><div class="more-author">Brand Identity · 2024</div></div>
+    </div>
+    <div class="more-card" onclick="window.location='project-view.html'">
+      <div class="more-thumb" style="background:linear-gradient(135deg,#00101a,#000)">⬡</div>
+      <div class="more-info"><div class="more-title">Hex UI Design Kit</div><div class="more-author">UI/UX · 2024</div></div>
+    </div>
+    <div class="more-card" onclick="window.location='project-view.html'">
+      <div class="more-thumb" style="background:linear-gradient(135deg,#1a0800,#000)">🔺</div>
+      <div class="more-info"><div class="more-title">Apex Logo Collection</div><div class="more-author">Logo Design · 2023</div></div>
+    </div>
+  </div>
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+let liked = false;
+let likeCount = 2841;
+
+function toggleAppreciate() {
+  liked = !liked;
+  const btn = document.getElementById('appreciateBtn');
+  likeCount += liked ? 1 : -1;
+  document.getElementById('likeCount').textContent = likeCount.toLocaleString();
+  btn.classList.toggle('liked', liked);
+  showToast(liked ? '❤️ Added to appreciations!' : '💔 Removed from appreciations', liked ? 'success' : '');
+}
+
+function toggleSave() { showToast('⤢ Saved to collection!', 'success'); }
+
+function shareProject() {
+  if (navigator.share) {
+    navigator.share({ title: 'Noir Studio Brand Identity', url: location.href });
+  } else {
+    navigator.clipboard.writeText(location.href);
+    showToast('🔗 Link copied to clipboard!', 'success');
+  }
+}
+
+function copyLink() {
+  navigator.clipboard.writeText(location.href);
+  showToast('🔗 Link copied!', 'success');
+  document.getElementById('moreMenu').classList.remove('open');
+}
+
+function toggleMoreMenu() {
+  document.getElementById('moreMenu').classList.toggle('open');
+}
+
+document.addEventListener('click', e => {
+  if (!e.target.closest('.dropdown'))
+    document.querySelectorAll('.dropdown-menu').forEach(m => m.classList.remove('open'));
+});
+
+function postComment() {
+  const field = document.getElementById('commentField');
+  const text = field.value.trim();
+  if (!text) return;
+  const div = document.createElement('div');
+  div.className = 'comment';
+  div.innerHTML = `
+    <div class="comment-avatar">S</div>
+    <div class="comment-body">
+      <div class="comment-header"><span class="comment-author">You</span><span class="comment-time">Just now</span></div>
+      <div class="comment-text">${text}</div>
+    </div>
+  `;
+  document.getElementById('commentsList').prepend(div);
+  field.value = ''; field.style.height = '';
+  showToast('💬 Comment posted!', 'success');
+}
+
+function showToast(msg, type='success') {
+  const el = document.createElement('div');
+  el.className = `toast ${type}`;
+  el.innerHTML = `<span>${msg}</span>`;
+  document.getElementById('toastContainer').appendChild(el);
+  setTimeout(() => el.remove(), 3000);
+}
+</script>
+</body>
+</html>

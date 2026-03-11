@@ -1,0 +1,987 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Project Editor — Folio</title>
+<link rel="stylesheet" href="shared.css" />
+<style>
+  .editor-layout {
+    display: flex; min-height: 100vh; padding-top: var(--nav-height);
+  }
+
+  /* ---- Sidebar ---- */
+  .editor-sidebar {
+    width: 280px; flex-shrink: 0;
+    background: var(--bg-secondary);
+    border-right: 1px solid var(--border);
+    position: sticky; top: var(--nav-height);
+    height: calc(100vh - var(--nav-height));
+    overflow-y: auto; padding: 16px;
+    display: flex; flex-direction: column; gap: 6px;
+  }
+
+  .sidebar-section-title {
+    font-size: 10px; font-weight: 700; color: var(--text-muted);
+    text-transform: uppercase; letter-spacing: 1px;
+    padding: 8px 8px 4px;
+  }
+
+  .sidebar-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 9px 12px; border-radius: var(--radius-sm);
+    font-size: 13px; font-weight: 500; color: var(--text-secondary);
+    cursor: pointer; transition: all 0.15s;
+    border: none; background: none; width: 100%; text-align: left;
+  }
+  .sidebar-item:hover { background: var(--bg-hover); color: var(--text-primary); }
+  .sidebar-item.active { background: var(--accent-subtle); color: var(--accent); }
+  .sidebar-item .icon { width: 18px; text-align: center; font-size: 15px; }
+
+  .sidebar-divider { height: 1px; background: var(--border); margin: 8px 0; }
+
+  /* ---- Main Canvas ---- */
+  .editor-main {
+    flex: 1; display: flex; flex-direction: column;
+    min-width: 0;
+  }
+
+  .editor-topbar {
+    display: flex; align-items: center; gap: 12px;
+    padding: 12px 24px; border-bottom: 1px solid var(--border);
+    background: var(--bg-secondary);
+    position: sticky; top: var(--nav-height); z-index: 10;
+  }
+
+  .editor-title-input {
+    flex: 1; background: none; border: none; outline: none;
+    font-family: var(--font-display); font-size: 20px; font-weight: 700;
+    color: var(--text-primary);
+  }
+  .editor-title-input::placeholder { color: var(--text-muted); }
+
+  .editor-canvas {
+    flex: 1; padding: 32px;
+    display: flex; flex-direction: column; gap: 12px;
+    min-height: 600px;
+  }
+
+  /* ---- Add Block Button ---- */
+  .add-block-area {
+    border: 2px dashed var(--border);
+    border-radius: var(--radius-lg);
+    padding: 32px; text-align: center;
+    cursor: pointer; transition: all 0.2s;
+    color: var(--text-muted);
+  }
+  .add-block-area:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-subtle); }
+
+  /* ---- Block Palette ---- */
+  .block-palette {
+    background: var(--bg-card); border: 1px solid var(--border);
+    border-radius: var(--radius-xl); padding: 20px;
+    display: none; grid-template-columns: repeat(4, 1fr); gap: 8px;
+  }
+  .block-palette.open { display: grid; }
+
+  .block-btn {
+    display: flex; flex-direction: column; align-items: center; gap: 6px;
+    padding: 12px 8px; border-radius: var(--radius-md);
+    border: 1px solid var(--border); background: var(--bg-input);
+    cursor: pointer; font-size: 11px; font-weight: 600;
+    color: var(--text-secondary); transition: all 0.2s; text-align: center;
+  }
+  .block-btn:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-subtle); }
+  .block-btn .block-icon { font-size: 22px; }
+
+  /* ---- Content Blocks ---- */
+  .content-block {
+    position: relative; border-radius: var(--radius-lg);
+    border: 1px solid transparent; transition: border-color 0.2s;
+    group: true;
+  }
+  .content-block:hover { border-color: var(--border-hover); }
+
+  .block-controls {
+    position: absolute; top: -14px; right: 12px; z-index: 10;
+    display: none; gap: 4px;
+    background: var(--bg-card); border: 1px solid var(--border);
+    border-radius: var(--radius-sm); padding: 3px;
+  }
+  .content-block:hover .block-controls { display: flex; }
+  .block-ctrl-btn {
+    width: 24px; height: 24px; border-radius: 4px; border: none;
+    background: transparent; color: var(--text-muted);
+    cursor: pointer; font-size: 11px; display: flex;
+    align-items: center; justify-content: center; transition: all 0.15s;
+  }
+  .block-ctrl-btn:hover { background: var(--bg-hover); color: var(--text-primary); }
+  .block-ctrl-btn.danger:hover { background: rgba(248,113,113,0.1); color: var(--danger); }
+
+  /* Image Block */
+  .block-image {
+    background: var(--bg-card); border-radius: var(--radius-lg); overflow: hidden;
+  }
+  .block-image-upload {
+    min-height: 280px; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 12px;
+    cursor: pointer; border: 2px dashed var(--border);
+    border-radius: var(--radius-lg); transition: all 0.2s;
+    color: var(--text-muted);
+  }
+  .block-image-upload:hover { border-color: var(--accent); color: var(--accent); }
+  .block-image-upload input { display: none; }
+  .block-image img { width: 100%; border-radius: var(--radius-lg); display: block; }
+
+  /* Video Block */
+  .block-video {
+    background: #000; border-radius: var(--radius-lg); overflow: hidden;
+    aspect-ratio: 16/9; display: flex; align-items: center; justify-content: center;
+  }
+  .block-video video { width: 100%; height: 100%; object-fit: cover; }
+  .block-video-upload {
+    display: flex; flex-direction: column; align-items: center; gap: 12px;
+    color: var(--text-muted); cursor: pointer;
+  }
+  .embed-input {
+    background: var(--bg-card); border-radius: var(--radius-lg); padding: 20px;
+    display: flex; flex-direction: column; gap: 12px;
+  }
+
+  /* Text Block */
+  .block-text [contenteditable] {
+    outline: none; padding: 16px;
+    font-size: 15px; line-height: 1.7;
+    color: var(--text-primary); min-height: 60px;
+  }
+  .block-text [contenteditable]:empty::before {
+    content: attr(placeholder); color: var(--text-muted); pointer-events: none;
+  }
+
+  /* Heading Block */
+  .block-heading [contenteditable] {
+    outline: none; padding: 12px 16px;
+    font-family: var(--font-display); font-size: 28px; font-weight: 800;
+    letter-spacing: -0.5px; color: var(--text-primary); min-height: 50px;
+  }
+
+  /* Photo Grid Block */
+  .block-photogrid { border-radius: var(--radius-lg); overflow: hidden; }
+  .photo-grid {
+    display: grid; gap: 4px;
+  }
+  .photo-grid.cols-2 { grid-template-columns: repeat(2, 1fr); }
+  .photo-grid.cols-3 { grid-template-columns: repeat(3, 1fr); }
+  .photo-grid.cols-4 { grid-template-columns: repeat(4, 1fr); }
+  .photo-grid .grid-cell {
+    background: var(--bg-hover);
+    min-height: 180px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--text-muted); font-size: 13px;
+    transition: background 0.2s;
+  }
+  .photo-grid .grid-cell:hover { background: var(--accent-subtle); }
+  .photo-grid .grid-cell img { width: 100%; height: 100%; object-fit: cover; }
+
+  /* Prototype Block */
+  .block-prototype {
+    background: var(--bg-card); border-radius: var(--radius-lg);
+    border: 1px solid var(--border); overflow: hidden;
+  }
+  .prototype-topbar {
+    display: flex; align-items: center; gap: 8px;
+    padding: 10px 14px; background: var(--bg-secondary);
+    border-bottom: 1px solid var(--border);
+  }
+  .proto-dot { width: 10px; height: 10px; border-radius: 50%; }
+  .prototype-url {
+    flex: 1; background: var(--bg-input); border: 1px solid var(--border);
+    border-radius: var(--radius-sm); padding: 4px 10px;
+    font-size: 12px; color: var(--text-muted); font-family: var(--font-mono);
+  }
+  .prototype-iframe { width: 100%; height: 500px; border: none; }
+
+  /* Divider Block */
+  .block-divider { padding: 8px 0; }
+  .block-divider hr { border: none; border-top: 1px solid var(--border); }
+
+  /* Color Block */
+  .block-color { padding: 4px; border-radius: var(--radius-lg); overflow: hidden; }
+  .color-swatch {
+    height: 200px; border-radius: calc(var(--radius-lg) - 4px);
+    display: flex; align-items: flex-end; padding: 16px;
+  }
+  .color-label {
+    font-family: var(--font-mono); font-size: 12px;
+    background: rgba(0,0,0,0.5); padding: 4px 8px;
+    border-radius: var(--radius-sm); color: #fff;
+  }
+
+  /* ---- Right Panel ---- */
+  .editor-right {
+    width: 300px; flex-shrink: 0;
+    background: var(--bg-secondary);
+    border-left: 1px solid var(--border);
+    position: sticky; top: var(--nav-height);
+    height: calc(100vh - var(--nav-height));
+    overflow-y: auto;
+    display: flex; flex-direction: column;
+  }
+
+  .right-tabs {
+    display: flex; border-bottom: 1px solid var(--border);
+    position: sticky; top: 0; background: var(--bg-secondary); z-index: 5;
+  }
+  .right-tab {
+    flex: 1; padding: 12px 8px; border-bottom: 2px solid transparent;
+    font-size: 12px; font-weight: 600; color: var(--text-muted);
+    cursor: pointer; text-align: center; transition: all 0.2s;
+    background: none; border-top: none; border-left: none; border-right: none;
+  }
+  .right-tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+  .right-panel-body { padding: 16px; display: flex; flex-direction: column; gap: 16px; }
+
+  /* Tags input */
+  .tags-input {
+    background: var(--bg-input); border: 1px solid var(--border);
+    border-radius: var(--radius-sm); padding: 8px;
+    display: flex; flex-wrap: wrap; gap: 6px;
+    min-height: 44px; cursor: text;
+    transition: border-color 0.2s;
+  }
+  .tags-input:focus-within { border-color: var(--border-accent); }
+  .tags-input input {
+    border: none; background: none; outline: none;
+    font-size: 13px; color: var(--text-primary);
+    font-family: var(--font-body); min-width: 80px; flex: 1;
+  }
+  .tags-input input::placeholder { color: var(--text-muted); }
+
+  /* Cover Section */
+  .cover-upload {
+    position: relative; height: 180px;
+    background: var(--bg-hover);
+    border-radius: var(--radius-lg); overflow: hidden;
+    border: 2px dashed var(--border); cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 8px; transition: all 0.2s;
+  }
+  .cover-upload:hover { border-color: var(--accent); }
+  .cover-upload img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .cover-upload input { display: none; }
+
+  /* Asset Upload */
+  .asset-dropzone {
+    border: 2px dashed var(--border); border-radius: var(--radius-md);
+    padding: 20px; text-align: center; cursor: pointer;
+    transition: all 0.2s; color: var(--text-muted);
+  }
+  .asset-dropzone:hover, .asset-dropzone.drag-over {
+    border-color: var(--accent); color: var(--accent); background: var(--accent-subtle);
+  }
+  .asset-dropzone input { display: none; }
+
+  .asset-list { display: flex; flex-direction: column; gap: 6px; }
+  .asset-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 8px 10px; border-radius: var(--radius-sm);
+    background: var(--bg-input); border: 1px solid var(--border);
+    font-size: 12px;
+  }
+  .asset-icon { font-size: 18px; flex-shrink: 0; }
+  .asset-name { flex: 1; truncate: true; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .asset-size { color: var(--text-muted); flex-shrink: 0; }
+  .asset-remove {
+    background: none; border: none; color: var(--text-muted);
+    cursor: pointer; font-size: 14px; padding: 0 2px;
+    transition: color 0.2s;
+  }
+  .asset-remove:hover { color: var(--danger); }
+
+  /* Style presets */
+  .style-presets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .style-preset {
+    height: 64px; border-radius: var(--radius-sm);
+    cursor: pointer; border: 2px solid var(--border);
+    transition: border-color 0.2s; overflow: hidden;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 10px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .style-preset:hover, .style-preset.active { border-color: var(--accent); }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav class="nav">
+  <a href="index.html" class="nav-logo">F<span>.</span>olio</a>
+  <div style="flex:1;display:flex;align-items:center;gap:12px">
+    <a href="index.html" class="btn btn-ghost btn-sm">← Back</a>
+    <span style="color:var(--text-muted);font-size:13px" id="saveStatus">Unsaved changes</span>
+  </div>
+  <div class="nav-right">
+    <button class="btn btn-ghost btn-sm" onclick="saveDraft()">Save Draft</button>
+    <button class="btn btn-primary btn-sm" onclick="openPublish()">Publish →</button>
+  </div>
+</nav>
+
+<div class="editor-layout">
+
+  <!-- ===== LEFT SIDEBAR ===== -->
+  <aside class="editor-sidebar">
+    <div class="sidebar-section-title">Add Block</div>
+
+    <button class="sidebar-item" onclick="addBlock('image')"><span class="icon">🖼️</span> Image</button>
+    <button class="sidebar-item" onclick="addBlock('video')"><span class="icon">🎬</span> Video</button>
+    <button class="sidebar-item" onclick="addBlock('embed')"><span class="icon">🔗</span> Embed / Link</button>
+    <button class="sidebar-item" onclick="addBlock('photogrid')"><span class="icon">⊞</span> Photo Grid</button>
+    <button class="sidebar-item" onclick="addBlock('heading')"><span class="icon">Hd</span> Heading</button>
+    <button class="sidebar-item" onclick="addBlock('text')"><span class="icon">¶</span> Text / Body</button>
+    <button class="sidebar-item" onclick="addBlock('prototype')"><span class="icon">📱</span> Prototype</button>
+    <button class="sidebar-item" onclick="addBlock('color')"><span class="icon">🎨</span> Color Swatch</button>
+    <button class="sidebar-item" onclick="addBlock('divider')"><span class="icon">—</span> Divider</button>
+
+    <div class="sidebar-divider"></div>
+    <div class="sidebar-section-title">Blocks</div>
+    <div id="blockList" style="display:flex;flex-direction:column;gap:4px"></div>
+  </aside>
+
+  <!-- ===== MAIN CANVAS ===== -->
+  <main class="editor-main">
+    <div class="editor-topbar">
+      <input class="editor-title-input" id="projectTitle" type="text" placeholder="Untitled Project…" oninput="markDirty()" />
+      <div style="display:flex;gap:8px;align-items:center">
+        <span style="font-size:12px;color:var(--text-muted)" id="blockCount">0 blocks</span>
+      </div>
+    </div>
+
+    <div class="editor-canvas" id="editorCanvas">
+      <!-- Blocks render here -->
+
+      <!-- Add Block Button -->
+      <div class="add-block-area" id="addBlockArea" onclick="togglePalette()">
+        <div style="font-size:32px">✦</div>
+        <div style="font-weight:600">Click to add a block</div>
+        <div style="font-size:12px">Images, videos, text, grids and more</div>
+      </div>
+
+      <!-- Block Palette -->
+      <div class="block-palette" id="blockPalette">
+        <button class="block-btn" onclick="addBlock('image');togglePalette()"><span class="block-icon">🖼️</span>Image</button>
+        <button class="block-btn" onclick="addBlock('video');togglePalette()"><span class="block-icon">🎬</span>Video</button>
+        <button class="block-btn" onclick="addBlock('embed');togglePalette()"><span class="block-icon">🔗</span>Embed</button>
+        <button class="block-btn" onclick="addBlock('photogrid');togglePalette()"><span class="block-icon">⊞</span>Photo Grid</button>
+        <button class="block-btn" onclick="addBlock('heading');togglePalette()"><span class="block-icon">Hd</span>Heading</button>
+        <button class="block-btn" onclick="addBlock('text');togglePalette()"><span class="block-icon">¶</span>Text</button>
+        <button class="block-btn" onclick="addBlock('prototype');togglePalette()"><span class="block-icon">📱</span>Prototype</button>
+        <button class="block-btn" onclick="addBlock('color');togglePalette()"><span class="block-icon">🎨</span>Swatch</button>
+        <button class="block-btn" onclick="addBlock('divider');togglePalette()"><span class="block-icon">—</span>Divider</button>
+        <button class="block-btn" onclick="addBlock('quote');togglePalette()"><span class="block-icon">❝</span>Quote</button>
+        <button class="block-btn" onclick="addBlock('code');togglePalette()"><span class="block-icon">&lt;/&gt;</span>Code</button>
+        <button class="block-btn" onclick="addBlock('callout');togglePalette()"><span class="block-icon">💡</span>Callout</button>
+      </div>
+    </div>
+  </main>
+
+  <!-- ===== RIGHT PANEL ===== -->
+  <aside class="editor-right">
+    <div class="right-tabs">
+      <button class="right-tab active" onclick="switchTab(this,'tab-settings')">Settings</button>
+      <button class="right-tab" onclick="switchTab(this,'tab-assets')">Assets</button>
+      <button class="right-tab" onclick="switchTab(this,'tab-style')">Style</button>
+    </div>
+
+    <!-- TAB: Settings -->
+    <div class="right-panel-body" id="tab-settings">
+
+      <div style="font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.8px">Cover Image</div>
+      <div class="cover-upload" id="coverUpload" onclick="document.getElementById('coverInput').click()">
+        <div style="font-size:28px">🖼️</div>
+        <div style="font-size:13px;font-weight:600">Upload Cover</div>
+        <div style="font-size:11px">1400×1000px recommended</div>
+        <input type="file" id="coverInput" accept="image/*" onchange="handleCoverUpload(this)" />
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Project Title</label>
+        <input class="form-input" id="sideTitleInput" placeholder="Your project title" oninput="syncTitle()" />
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Description</label>
+        <textarea class="form-textarea" placeholder="Describe your project, process, tools used…" style="min-height:80px"></textarea>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Category</label>
+        <select class="form-select">
+          <option>Logo Design</option>
+          <option>Brand Identity</option>
+          <option>Social Media</option>
+          <option>UI/UX Design</option>
+          <option>Motion Graphics</option>
+          <option>Print Design</option>
+          <option>3D / CGI</option>
+          <option>Photography</option>
+          <option>Illustration</option>
+          <option>Packaging</option>
+          <option>Typography</option>
+          <option>Web Design</option>
+          <option>Video / Film</option>
+          <option>Other</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Tags / Keywords</label>
+        <div class="tags-input" id="tagsInput" onclick="document.getElementById('tagField').focus()">
+          <input id="tagField" placeholder="Add tag, press Enter" onkeydown="handleTag(event)" />
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Tools Used</label>
+        <div class="tags-input" id="toolsInput" onclick="document.getElementById('toolField').focus()">
+          <input id="toolField" placeholder="Figma, Photoshop, Blender…" onkeydown="handleTool(event)" />
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Client / Project For</label>
+        <input class="form-input" placeholder="Client name or 'Personal'" />
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Year</label>
+        <input class="form-input" type="number" value="2025" min="2000" max="2030" />
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:12px">
+        <div style="display:flex;align-items:center;justify-content:space-between">
+          <div>
+            <div style="font-size:13px;font-weight:600">Public</div>
+            <div style="font-size:11px;color:var(--text-muted)">Visible to everyone</div>
+          </div>
+          <label class="toggle"><input type="checkbox" checked id="publicToggle"><span class="toggle-slider"></span></label>
+        </div>
+        <div style="display:flex;align-items:center;justify-content:space-between">
+          <div>
+            <div style="font-size:13px;font-weight:600">Allow Comments</div>
+            <div style="font-size:11px;color:var(--text-muted)">Let others comment</div>
+          </div>
+          <label class="toggle"><input type="checkbox" checked><span class="toggle-slider"></span></label>
+        </div>
+        <div style="display:flex;align-items:center;justify-content:space-between">
+          <div>
+            <div style="font-size:13px;font-weight:600">Featured</div>
+            <div style="font-size:11px;color:var(--text-muted)">Request to feature</div>
+          </div>
+          <label class="toggle"><input type="checkbox"><span class="toggle-slider"></span></label>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB: Assets -->
+    <div class="right-panel-body hidden" id="tab-assets">
+      <div style="font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.8px">Attached Assets</div>
+      <div class="asset-dropzone" id="assetDropzone"
+        onclick="document.getElementById('assetInput').click()"
+        ondragover="handleDragOver(event)" ondrop="handleAssetDrop(event)"
+        ondragleave="this.classList.remove('drag-over')">
+        <div style="font-size:28px;margin-bottom:8px">📎</div>
+        <div style="font-size:13px;font-weight:600">Drop Files Here</div>
+        <div style="font-size:11px;margin-top:4px">PSD, AI, AE, XD, Figma, INDD, Sketch, PDF, ZIP, any app file</div>
+        <input type="file" id="assetInput" multiple
+          accept=".psd,.ai,.ae,.aep,.xd,.fig,.indd,.sketch,.pdf,.zip,.afdesign,.afpub,.c4d,.blend,.ae,.mp4,.mov,.png,.jpg,.svg,.eps,.docx,.xlsx,.ppsx"
+          onchange="handleAssetUpload(this)" style="display:none" />
+      </div>
+      <div class="asset-list" id="assetList"></div>
+    </div>
+
+    <!-- TAB: Style -->
+    <div class="right-panel-body hidden" id="tab-style">
+      <div style="font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.8px">Background Style</div>
+      <div class="style-presets" id="stylePresets">
+        <div class="style-preset active" style="background:#0a0a0b;color:#f0eff5" onclick="setStyle(this,'#0a0a0b')">Dark</div>
+        <div class="style-preset" style="background:#f8f8f6;color:#0a0a0b" onclick="setStyle(this,'#f8f8f6')">Light</div>
+        <div class="style-preset" style="background:#0d001a;color:#f0eff5" onclick="setStyle(this,'#0d001a')">Purple</div>
+        <div class="style-preset" style="background:#001a0d;color:#f0eff5" onclick="setStyle(this,'#001a0d')">Green</div>
+        <div class="style-preset" style="background:#1a0a00;color:#f0eff5" onclick="setStyle(this,'#1a0a00')">Warm</div>
+        <div class="style-preset" style="background:#00091a;color:#f0eff5" onclick="setStyle(this,'#00091a')">Navy</div>
+      </div>
+
+      <div class="form-group" style="margin-top:8px">
+        <label class="form-label">Custom Background Color</label>
+        <div style="display:flex;gap:8px">
+          <input type="color" class="form-input" value="#0a0a0b" style="height:40px;padding:4px" id="bgColorPicker" oninput="setCustomBg(this.value)" />
+          <input class="form-input" placeholder="#0a0a0b" id="bgColorHex" />
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Content Width</label>
+        <select class="form-select" onchange="setWidth(this.value)">
+          <option value="760px">Narrow (760px)</option>
+          <option value="1000px" selected>Standard (1000px)</option>
+          <option value="1200px">Wide (1200px)</option>
+          <option value="100%">Full Width</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Block Spacing</label>
+        <select class="form-select">
+          <option>Compact</option>
+          <option selected>Normal</option>
+          <option>Loose</option>
+        </select>
+      </div>
+    </div>
+  </aside>
+</div>
+
+<!-- Publish Modal -->
+<div class="modal-overlay" id="publishModal">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">🚀 Publish Project</span>
+      <button class="btn btn-ghost btn-sm" onclick="closePublish()">✕</button>
+    </div>
+    <div class="modal-body" style="display:flex;flex-direction:column;gap:16px">
+      <div style="background:var(--accent-subtle);border:1px solid var(--border-accent);border-radius:var(--radius-md);padding:14px;font-size:13px">
+        ✦ Your project will be visible to the public once published.
+      </div>
+      <div class="form-group">
+        <label class="form-label">Visibility</label>
+        <select class="form-select">
+          <option>🌍 Public — Visible to everyone</option>
+          <option>🔒 Private — Only you</option>
+          <option>🔗 Unlisted — Only with link</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Notify Followers</label>
+        <label class="toggle" style="margin-top:4px"><input type="checkbox" checked><span class="toggle-slider"></span></label>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closePublish()">Cancel</button>
+      <button class="btn btn-primary" onclick="publishProject()">Publish Now →</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+let blocks = [];
+let dirty = false;
+
+// ---- Block Management ----
+function addBlock(type) {
+  const id = 'block_' + Date.now();
+  const block = { id, type };
+  blocks.push(block);
+  renderBlock(block);
+  updateBlockCount();
+  updateBlockList();
+  markDirty();
+}
+
+function renderBlock(block) {
+  const canvas = document.getElementById('editorCanvas');
+  const addArea = document.getElementById('addBlockArea');
+  const palette = document.getElementById('blockPalette');
+
+  const el = document.createElement('div');
+  el.className = 'content-block';
+  el.id = block.id;
+  el.dataset.type = block.type;
+
+  // Controls
+  const ctrl = `<div class="block-controls">
+    <button class="block-ctrl-btn" onclick="moveBlock('${block.id}',-1)" data-tip="Move Up">↑</button>
+    <button class="block-ctrl-btn" onclick="moveBlock('${block.id}',1)" data-tip="Move Down">↓</button>
+    <button class="block-ctrl-btn danger" onclick="removeBlock('${block.id}')" data-tip="Delete">✕</button>
+  </div>`;
+
+  let inner = '';
+
+  switch(block.type) {
+    case 'image':
+      inner = `<div class="block-image">
+        <div class="block-image-upload" onclick="triggerImgUpload('${block.id}')">
+          <span style="font-size:36px">🖼️</span>
+          <span style="font-size:14px;font-weight:600">Click to upload image</span>
+          <span style="font-size:12px">PNG, JPG, GIF, SVG, WebP, AVIF</span>
+          <input type="file" id="img_${block.id}" accept="image/*,image/gif,image/webp,image/avif,.svg" onchange="loadImage('${block.id}',this)" />
+        </div>
+      </div>`;
+      break;
+
+    case 'video':
+      inner = `<div class="block-video">
+        <div class="block-video-upload" id="vupload_${block.id}" onclick="document.getElementById('vid_${block.id}').click()">
+          <span style="font-size:40px">🎬</span>
+          <span style="font-size:13px;font-weight:600">Upload Video</span>
+          <span style="font-size:11px">MP4, MOV, WebM, AVI, MKV</span>
+          <input type="file" id="vid_${block.id}" accept="video/*,.mp4,.mov,.webm,.avi,.mkv" onchange="loadVideo('${block.id}',this)" style="display:none"/>
+        </div>
+      </div>`;
+      break;
+
+    case 'embed':
+      inner = `<div class="embed-input">
+        <div style="font-size:13px;font-weight:600;margin-bottom:4px">🔗 Embed</div>
+        <input class="form-input" placeholder="Paste YouTube, Vimeo, Figma, Codepen, or any URL…" onchange="handleEmbed('${block.id}',this.value)" id="embed_${block.id}" />
+        <div style="font-size:11px;color:var(--text-muted)">Supports: YouTube · Vimeo · Figma · CodePen · Lottie · Spline</div>
+        <div id="embedPreview_${block.id}"></div>
+      </div>`;
+      break;
+
+    case 'photogrid':
+      inner = `<div class="block-photogrid">
+        <div style="display:flex;gap:8px;padding:10px;background:var(--bg-card);border-radius:var(--radius-lg) var(--radius-lg) 0 0">
+          <button class="btn btn-ghost btn-sm" onclick="setGridCols('${block.id}',2)">2</button>
+          <button class="btn btn-ghost btn-sm" onclick="setGridCols('${block.id}',3)">3</button>
+          <button class="btn btn-ghost btn-sm" onclick="setGridCols('${block.id}',4)">4</button>
+          <span style="font-size:12px;color:var(--text-muted);margin-left:auto;line-height:28px">Click cells to upload</span>
+        </div>
+        <div class="photo-grid cols-3" id="grid_${block.id}">
+          ${[1,2,3,4,5,6].map(i=>`<div class="grid-cell" onclick="uploadGridCell('${block.id}',${i})">
+            <span style="font-size:11px">+ Image ${i}</span>
+          </div>`).join('')}
+        </div>
+      </div>`;
+      break;
+
+    case 'heading':
+      inner = `<div class="block-heading"><div contenteditable="true" placeholder="Your heading here…" oninput="markDirty()"></div></div>`;
+      break;
+
+    case 'text':
+      inner = `<div class="block-text"><div contenteditable="true" placeholder="Start writing…" oninput="markDirty()"></div></div>`;
+      break;
+
+    case 'prototype':
+      inner = `<div class="block-prototype">
+        <div class="prototype-topbar">
+          <div class="proto-dot" style="background:#f87171"></div>
+          <div class="proto-dot" style="background:#fbbf24"></div>
+          <div class="proto-dot" style="background:#34d399"></div>
+          <input class="prototype-url" placeholder="https://figma.com/proto/… or any prototype URL" id="proto_${block.id}" />
+          <button class="btn btn-ghost btn-sm" onclick="loadPrototype('${block.id}')">Load</button>
+        </div>
+        <div id="protoFrame_${block.id}" style="min-height:200px;background:var(--bg-hover);display:flex;align-items:center;justify-content:center;color:var(--text-muted);font-size:13px">
+          Enter a prototype URL above to preview
+        </div>
+      </div>`;
+      break;
+
+    case 'color':
+      const colors = ['#6c63ff','#f87171','#34d399','#fbbf24'];
+      inner = `<div class="block-color" style="display:grid;grid-template-columns:repeat(4,1fr);gap:4px">
+        ${colors.map(c=>`<div class="color-swatch" style="background:${c}"><span class="color-label">${c}</span></div>`).join('')}
+      </div>`;
+      break;
+
+    case 'divider':
+      inner = `<div class="block-divider"><hr/></div>`;
+      break;
+
+    case 'quote':
+      inner = `<div style="padding:20px 24px;border-left:4px solid var(--accent);background:var(--accent-subtle);border-radius:0 var(--radius-md) var(--radius-md) 0;margin:4px 0">
+        <div contenteditable="true" placeholder="Your quote here…" style="font-size:17px;font-style:italic;color:var(--text-primary);outline:none;min-height:40px" oninput="markDirty()"></div>
+        <div contenteditable="true" placeholder="— Attribution" style="font-size:12px;color:var(--text-muted);outline:none;margin-top:8px" oninput="markDirty()"></div>
+      </div>`;
+      break;
+
+    case 'code':
+      inner = `<div style="background:#0d0d14;border-radius:var(--radius-lg);overflow:hidden">
+        <div style="padding:8px 14px;background:var(--bg-secondary);font-size:11px;color:var(--text-muted);font-family:var(--font-mono);border-bottom:1px solid var(--border)">Code</div>
+        <pre contenteditable="true" style="padding:20px;font-family:var(--font-mono);font-size:13px;color:#a78bfa;outline:none;overflow-x:auto;min-height:80px" oninput="markDirty()">// Paste your code here</pre>
+      </div>`;
+      break;
+
+    case 'callout':
+      inner = `<div style="padding:16px 20px;background:rgba(251,191,36,0.06);border:1px solid rgba(251,191,36,0.2);border-radius:var(--radius-lg);display:flex;gap:12px;align-items:flex-start">
+        <span style="font-size:20px">💡</span>
+        <div contenteditable="true" placeholder="Add a callout or note…" style="flex:1;outline:none;font-size:14px;color:var(--text-primary);min-height:40px" oninput="markDirty()"></div>
+      </div>`;
+      break;
+  }
+
+  el.innerHTML = ctrl + inner;
+  canvas.insertBefore(el, addArea);
+}
+
+function removeBlock(id) {
+  document.getElementById(id)?.remove();
+  blocks = blocks.filter(b => b.id !== id);
+  updateBlockCount();
+  updateBlockList();
+  markDirty();
+}
+
+function moveBlock(id, dir) {
+  const el = document.getElementById(id);
+  const canvas = document.getElementById('editorCanvas');
+  if (dir === -1 && el.previousElementSibling && el.previousElementSibling.classList.contains('content-block')) {
+    canvas.insertBefore(el, el.previousElementSibling);
+  } else if (dir === 1 && el.nextElementSibling && el.nextElementSibling.classList.contains('content-block')) {
+    canvas.insertBefore(el.nextElementSibling, el);
+  }
+  markDirty();
+}
+
+function updateBlockCount() {
+  document.getElementById('blockCount').textContent = `${blocks.length} block${blocks.length !== 1 ? 's' : ''}`;
+}
+
+function updateBlockList() {
+  const list = document.getElementById('blockList');
+  list.innerHTML = blocks.map((b,i) => `
+    <div class="sidebar-item" onclick="document.getElementById('${b.id}').scrollIntoView({behavior:'smooth'})">
+      <span class="icon">${blockIcon(b.type)}</span>
+      <span>${capitalize(b.type)} ${i+1}</span>
+    </div>
+  `).join('');
+}
+
+function blockIcon(t) {
+  const icons = {image:'🖼️',video:'🎬',embed:'🔗',photogrid:'⊞',heading:'Hd',text:'¶',prototype:'📱',color:'🎨',divider:'—',quote:'❝',code:'</>',callout:'💡'};
+  return icons[t] || '□';
+}
+
+function capitalize(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+
+// ---- Media Handlers ----
+function triggerImgUpload(id) { document.getElementById('img_'+id)?.click(); }
+
+function loadImage(id, input) {
+  const file = input.files[0];
+  if (!file) return;
+  const url = URL.createObjectURL(file);
+  const container = document.getElementById(id).querySelector('.block-image');
+  container.innerHTML = `<img src="${url}" style="width:100%;border-radius:var(--radius-lg)" />`;
+  markDirty();
+}
+
+function loadVideo(id, input) {
+  const file = input.files[0];
+  if (!file) return;
+  const url = URL.createObjectURL(file);
+  const container = document.getElementById(id).querySelector('.block-video');
+  container.innerHTML = `<video src="${url}" controls style="width:100%;height:100%;border-radius:var(--radius-lg)"></video>`;
+  markDirty();
+}
+
+function handleEmbed(id, url) {
+  const preview = document.getElementById('embedPreview_'+id);
+  if (!url) return;
+  let embedHtml = '';
+  if (url.includes('youtube.com') || url.includes('youtu.be')) {
+    const vid = url.match(/(?:v=|youtu\.be\/)([^&?]+)/)?.[1];
+    if (vid) embedHtml = `<iframe style="width:100%;aspect-ratio:16/9;border-radius:var(--radius-md);border:none;margin-top:12px" src="https://www.youtube.com/embed/${vid}" allowfullscreen></iframe>`;
+  } else if (url.includes('vimeo.com')) {
+    const vid = url.match(/vimeo\.com\/(\d+)/)?.[1];
+    if (vid) embedHtml = `<iframe style="width:100%;aspect-ratio:16/9;border-radius:var(--radius-md);border:none;margin-top:12px" src="https://player.vimeo.com/video/${vid}" allowfullscreen></iframe>`;
+  } else if (url.includes('figma.com')) {
+    embedHtml = `<iframe style="width:100%;height:400px;border-radius:var(--radius-md);border:none;margin-top:12px" src="https://www.figma.com/embed?embed_host=share&url=${encodeURIComponent(url)}" allowfullscreen></iframe>`;
+  } else {
+    embedHtml = `<iframe style="width:100%;height:400px;border-radius:var(--radius-md);border:none;margin-top:12px" src="${url}"></iframe>`;
+  }
+  if (preview) preview.innerHTML = embedHtml;
+}
+
+function loadPrototype(id) {
+  const url = document.getElementById('proto_'+id)?.value;
+  const frame = document.getElementById('protoFrame_'+id);
+  if (!url || !frame) return;
+  frame.innerHTML = `<iframe src="${url}" style="width:100%;height:500px;border:none" allowfullscreen></iframe>`;
+}
+
+function setGridCols(id, n) {
+  const grid = document.getElementById('grid_'+id);
+  if (grid) { grid.className = `photo-grid cols-${n}`; }
+}
+
+function uploadGridCell(blockId, cellIdx) {
+  const inp = document.createElement('input');
+  inp.type = 'file'; inp.accept = 'image/*';
+  inp.onchange = e => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const url = URL.createObjectURL(file);
+    const cells = document.getElementById('grid_'+blockId)?.querySelectorAll('.grid-cell');
+    if (cells && cells[cellIdx-1]) {
+      cells[cellIdx-1].innerHTML = `<img src="${url}" style="width:100%;height:100%;object-fit:cover" />`;
+    }
+  };
+  inp.click();
+}
+
+// ---- Cover ----
+function handleCoverUpload(input) {
+  const file = input.files[0];
+  if (!file) return;
+  const url = URL.createObjectURL(file);
+  const cu = document.getElementById('coverUpload');
+  cu.innerHTML = `<img src="${url}" /><input type="file" id="coverInput" accept="image/*" onchange="handleCoverUpload(this)" />`;
+}
+
+// ---- Assets ----
+const assetFileTypes = {
+  psd:'🎨', ai:'✦', aep:'🎬', xd:'🔷', fig:'🖖', indd:'📰',
+  sketch:'💎', pdf:'📄', zip:'📦', blend:'🔵', c4d:'🔶',
+  mp4:'🎬', mov:'🎬', svg:'◻', eps:'◻', png:'🖼', jpg:'🖼',
+  afdesign:'🔺', docx:'📝', xlsx:'📊'
+};
+
+function getAssetIcon(name) {
+  const ext = name.split('.').pop().toLowerCase();
+  return assetFileTypes[ext] || '📎';
+}
+
+function handleAssetUpload(input) {
+  Array.from(input.files).forEach(addAsset);
+}
+
+function handleDragOver(e) {
+  e.preventDefault();
+  document.getElementById('assetDropzone').classList.add('drag-over');
+}
+
+function handleAssetDrop(e) {
+  e.preventDefault();
+  document.getElementById('assetDropzone').classList.remove('drag-over');
+  Array.from(e.dataTransfer.files).forEach(addAsset);
+}
+
+function addAsset(file) {
+  const list = document.getElementById('assetList');
+  const size = file.size > 1024*1024 ? (file.size/1024/1024).toFixed(1)+'MB' : (file.size/1024).toFixed(0)+'KB';
+  const item = document.createElement('div');
+  item.className = 'asset-item';
+  item.innerHTML = `
+    <span class="asset-icon">${getAssetIcon(file.name)}</span>
+    <span class="asset-name">${file.name}</span>
+    <span class="asset-size">${size}</span>
+    <button class="asset-remove" onclick="this.closest('.asset-item').remove()">✕</button>
+  `;
+  list.appendChild(item);
+  showToast(`📎 "${file.name}" attached`, 'success');
+}
+
+// ---- Tags ----
+function handleTag(e) {
+  if (e.key === 'Enter' || e.key === ',') {
+    e.preventDefault();
+    const val = e.target.value.trim();
+    if (!val) return;
+    addTagEl('tagsInput', val, 'tagField');
+    e.target.value = '';
+  }
+}
+
+function handleTool(e) {
+  if (e.key === 'Enter' || e.key === ',') {
+    e.preventDefault();
+    const val = e.target.value.trim();
+    if (!val) return;
+    addTagEl('toolsInput', val, 'toolField');
+    e.target.value = '';
+  }
+}
+
+function addTagEl(containerId, val, inputId) {
+  const inp = document.getElementById(inputId);
+  const span = document.createElement('span');
+  span.className = 'tag';
+  span.innerHTML = `${val} <button class="tag-remove" onclick="this.parentElement.remove()">✕</button>`;
+  document.getElementById(containerId).insertBefore(span, inp);
+}
+
+// ---- Style ----
+function setStyle(el, color) {
+  document.querySelectorAll('.style-preset').forEach(p => p.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('editorCanvas').style.background = color;
+}
+
+function setCustomBg(val) {
+  document.getElementById('editorCanvas').style.background = val;
+  document.getElementById('bgColorHex').value = val;
+}
+
+function setWidth(val) {
+  document.getElementById('editorCanvas').style.maxWidth = val;
+}
+
+// ---- Sync ----
+function syncTitle() {
+  const v = document.getElementById('sideTitleInput').value;
+  document.getElementById('projectTitle').value = v;
+  markDirty();
+}
+
+document.getElementById('projectTitle').addEventListener('input', () => {
+  document.getElementById('sideTitleInput').value = document.getElementById('projectTitle').value;
+  markDirty();
+});
+
+// ---- Tabs ----
+function switchTab(btn, tabId) {
+  document.querySelectorAll('.right-tab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  ['tab-settings','tab-assets','tab-style'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.classList.toggle('hidden', id !== tabId);
+  });
+}
+
+// ---- Palette ----
+function togglePalette() {
+  document.getElementById('blockPalette').classList.toggle('open');
+}
+
+// ---- Save ----
+function markDirty() {
+  dirty = true;
+  document.getElementById('saveStatus').textContent = '● Unsaved changes';
+  document.getElementById('saveStatus').style.color = 'var(--warning)';
+}
+
+function saveDraft() {
+  dirty = false;
+  document.getElementById('saveStatus').textContent = '✓ Draft saved';
+  document.getElementById('saveStatus').style.color = 'var(--success)';
+  showToast('💾 Draft saved!', 'success');
+  setTimeout(() => { document.getElementById('saveStatus').textContent = 'Draft'; document.getElementById('saveStatus').style.color = ''; }, 3000);
+}
+
+function openPublish() { document.getElementById('publishModal').classList.add('open'); }
+function closePublish() { document.getElementById('publishModal').classList.remove('open'); }
+
+function publishProject() {
+  closePublish();
+  showToast('🚀 Project published!', 'success');
+  setTimeout(() => window.location.href = 'project-view.html', 1500);
+}
+
+// ---- Toast ----
+function showToast(msg, type='success') {
+  const el = document.createElement('div');
+  el.className = `toast ${type}`;
+  el.innerHTML = `<span>${msg}</span>`;
+  document.getElementById('toastContainer').appendChild(el);
+  setTimeout(() => el.remove(), 3000);
+}
+
+// Auto save
+setInterval(() => { if (dirty) saveDraft(); }, 30000);
+</script>
+</body>
+</html>
